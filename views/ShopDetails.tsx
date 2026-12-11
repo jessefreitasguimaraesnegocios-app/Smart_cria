@@ -10,6 +10,7 @@ import {
 import { mapClientCatalogProductRow } from '../services/supabase/mapClientCatalogShop';
 import { PRODUCTS_SELECT_CLIENT_CATALOG_DETAIL } from '../services/supabase/shops';
 import { effectiveServicePriceForProfessional } from '../lib/juniorServicePrice';
+import { callInfinitePay, usesInfinitePayCheckout } from '../lib/infinitepay';
 import {
   normalizeStoreCategories,
   resolveStoreCategoryNameForProduct,
@@ -44,7 +45,8 @@ async function ensurePaymentAccessToken(): Promise<string> {
   return data.session.access_token;
 }
 
-async function callCreatePayment(body: object): Promise<Record<string, unknown>> {
+async function callCreatePayment(body: object, useInfinitePay: boolean): Promise<Record<string, unknown>> {
+  if (useInfinitePay) return callInfinitePay(body);
   const accessToken = await ensurePaymentAccessToken();
   if (PAYMENT_API_URL.startsWith('http')) {
     if (!SUPABASE_ANON_KEY?.trim()) {
@@ -162,6 +164,7 @@ function ymdLocal(d: Date): string {
 }
 
 const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointmentsAndOrders, onBook, onOrder, onBack }) => {
+  const infinitePayEnabled = usesInfinitePayCheckout(shop.id);
   const [activeTab, setActiveTab] = useState<'SERVICES' | 'STORE'>('SERVICES');
   const [step, setStep] = useState(1);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
@@ -443,13 +446,13 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
     if (!selectedService || !selectedPro || !selectedDate || !selectedTime) return;
     const useProfile = isProfileComplete;
     const cpfDigits = useProfile ? (user.cpfCnpj || '').replace(/\D/g, '') : (customerCpf || '').replace(/\D/g, '');
-    if (cpfDigits.length !== 11 && cpfDigits.length !== 14) {
+    if (!infinitePayEnabled && cpfDigits.length !== 11 && cpfDigits.length !== 14) {
       alert('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para a cobrança.');
       return;
     }
     const customerName = useProfile ? (user.name || '').trim() : (paymentCustomerName || user.name || '').trim();
     const customerEmail = useProfile ? (user.email || '').trim() : (paymentCustomerEmail || user.email || '').trim();
-    if (!customerName || !customerEmail) {
+    if (!infinitePayEnabled && (!customerName || !customerEmail)) {
       alert('Preencha nome e e-mail para a cobrança.');
       return;
     }
@@ -468,7 +471,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
         selectedDate,
         normalizedTime,
         totalAmount.toFixed(2),
-        crypto.randomUUID(),
+        infinitePayEnabled ? Math.floor(Date.now() / 600000) : crypto.randomUUID(),
       ]);
       const data = await callCreatePayment({
         idempotencyKey: bookingIdempotencyKey,
@@ -478,7 +481,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
         description: `Agendamento: ${selectedService.name} na ${shop.name}${tipAmount > 0 ? ' (inclui gorjeta)' : ''}`,
         customerName,
         customerEmail,
-        customerCpfCnpj: cpfDigits,
+        customerCpfCnpj: infinitePayEnabled ? undefined : cpfDigits,
         customerPhone: phoneForPayment || undefined,
         recordType: 'booking',
         booking: {
@@ -491,12 +494,12 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
           amount: totalAmount,
           tip: tipAmount > 0 ? tipAmount : undefined,
         },
-      });
-      if (import.meta.env.DEV) {
-        console.log('Asaas Split Payment Response:', data);
-      }
-
+      }, infinitePayEnabled);
       const invoiceUrl = pickInvoiceUrl(data as Record<string, unknown>);
+      if (infinitePayEnabled && invoiceUrl) {
+        window.location.assign(invoiceUrl);
+        return;
+      }
       const pix = pickPixQrFromResponse(data as Record<string, unknown>);
       const appointmentId =
         typeof (data as { appointmentId?: unknown }).appointmentId === 'string'
@@ -523,7 +526,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
     } catch (error) {
       console.error("Payment error:", error);
       setIsProcessing(false);
-      alert(error instanceof Error ? error.message : 'Erro ao processar pagamento com Split Asaas.');
+      alert(error instanceof Error ? error.message : 'Erro ao processar pagamento.');
     }
   };
 
@@ -562,13 +565,13 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
   const handleOrderPayment = async () => {
     const useProfile = isProfileComplete;
     const cpfDigits = useProfile ? (user.cpfCnpj || '').replace(/\D/g, '') : (customerCpf || '').replace(/\D/g, '');
-    if (cpfDigits.length !== 11 && cpfDigits.length !== 14) {
+    if (!infinitePayEnabled && cpfDigits.length !== 11 && cpfDigits.length !== 14) {
       alert('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para a cobrança.');
       return;
     }
     const customerName = useProfile ? (user.name || '').trim() : (paymentCustomerName || user.name || '').trim();
     const customerEmail = useProfile ? (user.email || '').trim() : (paymentCustomerEmail || user.email || '').trim();
-    if (!customerName || !customerEmail) {
+    if (!infinitePayEnabled && (!customerName || !customerEmail)) {
       alert('Preencha nome e e-mail para a cobrança.');
       return;
     }
@@ -588,7 +591,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
         shop.id,
         cartTotal.toFixed(2),
         JSON.stringify(normalizedItems),
-        crypto.randomUUID(),
+        infinitePayEnabled ? Math.floor(Date.now() / 600000) : crypto.randomUUID(),
       ]);
       const data = await callCreatePayment({
         idempotencyKey: orderIdempotencyKey,
@@ -596,7 +599,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
         description: `Compra de Produtos na ${shop.name}`,
         customerName,
         customerEmail,
-        customerCpfCnpj: cpfDigits,
+        customerCpfCnpj: infinitePayEnabled ? undefined : cpfDigits,
         customerPhone: phoneForPayment || undefined,
         recordType: 'order',
         order: {
@@ -605,12 +608,12 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
           items: normalizedItems,
           total: cartTotal,
         },
-      });
-      if (import.meta.env.DEV) {
-        console.log('Asaas Split Order Response:', data);
-      }
-
+      }, infinitePayEnabled);
       const invoiceUrl = pickInvoiceUrl(data as Record<string, unknown>);
+      if (infinitePayEnabled && invoiceUrl) {
+        window.location.assign(invoiceUrl);
+        return;
+      }
       const pix = pickPixQrFromResponse(data as Record<string, unknown>);
       const orderId =
         typeof (data as { orderId?: unknown }).orderId === 'string'
@@ -638,7 +641,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
     } catch (error) {
       console.error("Order payment error:", error);
       setIsOrderProcessing(false);
-      alert(error instanceof Error ? error.message : 'Erro ao processar pedido com Split Asaas.');
+      alert(error instanceof Error ? error.message : 'Erro ao processar pedido.');
     }
   };
 
@@ -1205,13 +1208,13 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
                             />
                           </div>
                           <p className="text-[9px] text-gray-400 mt-2 italic">
-                            A gorjeta vai 100% para o profissional escolhido.
+                            {infinitePayEnabled ? 'A gorjeta é recebida pelo estabelecimento.' : 'A gorjeta vai 100% para o profissional escolhido.'}
                           </p>
                         </div>
                       </div>
 
                       {/* Dados para cobrança: escondido se perfil completo */}
-                      {isProfileComplete ? (
+                      {infinitePayEnabled ? null : isProfileComplete ? (
                         <div className="bg-[#f5fff9] dark:bg-[#f3fff8] p-6 rounded-3xl border border-emerald-500 shadow-sm">
                           <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-widest mb-2">Pagamento com os dados do seu perfil</h4>
                           <p className="text-sm font-semibold text-black">
@@ -1278,7 +1281,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
                       type="button"
                       disabled={
                         isProcessing ||
-                        (!isProfileComplete &&
+                        (!infinitePayEnabled && !isProfileComplete &&
                           ((customerCpf.replace(/\D/g, '').length !== 11 &&
                             customerCpf.replace(/\D/g, '').length !== 14) ||
                             !(paymentCustomerName || user.name || '').trim() ||
@@ -1293,7 +1296,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
                         </>
                       ) : (
                         <>
-                          <i className="fas fa-shield-check"></i> Finalizar Agendamento
+                          <i className="fas fa-shield-check"></i> {infinitePayEnabled ? 'Pagar na InfinitePay' : 'Finalizar Agendamento'}
                         </>
                       )}
                     </button>
@@ -1500,7 +1503,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
 
             {cart.length > 0 && (
               <div className="space-y-6 border-t border-gray-100 bg-zinc-50/90 p-6 dark:border-zinc-800 dark:bg-zinc-900/80">
-                {isProfileComplete ? (
+                {infinitePayEnabled ? null : isProfileComplete ? (
                   <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/50">
                     <p className="flex items-center gap-2 text-sm font-medium text-emerald-900 dark:text-emerald-100">
                       <i className="fas fa-check-circle text-emerald-600 dark:text-emerald-400" aria-hidden />
@@ -1569,7 +1572,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
                   type="button"
                   disabled={
                     isOrderProcessing ||
-                    (!isProfileComplete &&
+                    (!infinitePayEnabled && !isProfileComplete &&
                       ((customerCpf.replace(/\D/g, '').length !== 11 && customerCpf.replace(/\D/g, '').length !== 14) ||
                         !(paymentCustomerName || user.name || '').trim() ||
                         !(paymentCustomerEmail || user.email || '').trim()))
@@ -1588,7 +1591,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
                   )}
                 </button>
                 <p className="text-center text-[10px] font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                  Pagamento processado por BeautyPay
+                  {infinitePayEnabled ? 'Pagamento processado pela InfinitePay' : 'Pagamento processado por BeautyPay'}
                 </p>
               </div>
             )}

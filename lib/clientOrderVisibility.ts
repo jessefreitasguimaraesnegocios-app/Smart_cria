@@ -8,6 +8,7 @@ export function isClientListVisibleOrder(
   order: { status: string; handedOverAtIso?: string; createdAtIso?: string },
   todayBrazil: string = getBrazilDateStringISO(),
 ): boolean {
+  if (order.status === 'CANCELLED') return false;
   if (order.status !== 'DELIVERED') return true;
   const refIso = order.handedOverAtIso || order.createdAtIso;
   if (!refIso) return false;

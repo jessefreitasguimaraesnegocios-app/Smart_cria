@@ -136,6 +136,10 @@ export default async function handler(
     return res.status(405).json({ success: false, error: 'Método não permitido. Use POST.' });
   }
 
+  if (process.env.PAYMENT_PROVIDER === 'infinitepay') {
+    return res.status(410).json({ success: false, error: 'Abra novamente o Smart Cria para usar o checkout InfinitePay.' });
+  }
+
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return res.status(500).json({
       success: false,

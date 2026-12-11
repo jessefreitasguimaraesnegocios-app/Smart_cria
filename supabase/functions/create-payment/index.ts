@@ -275,6 +275,13 @@ Deno.serve(async (req: Request) => {
     );
   }
 
+  if (Deno.env.get("PAYMENT_PROVIDER") === "infinitepay") {
+    return new Response(
+      JSON.stringify({ success: false, error: "Abra novamente o Smart Cria para usar o checkout InfinitePay." }),
+      { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !supabaseServiceKey) {

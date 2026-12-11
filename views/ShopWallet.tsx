@@ -3,6 +3,7 @@ import { Shop } from '../types';
 import { supabase } from '../src/lib/supabase';
 import { type BillingStatus, billingStatusLabel } from '../lib/shopBilling';
 import { mercadoPagoSubscriptionCheckoutUrl } from '../lib/platformMercadoPagoPlans';
+import { infinitePayEnabled } from '../lib/infinitepay';
 
 interface WalletTransaction {
   id: string;
@@ -43,6 +44,9 @@ function platformSubscriptionHrefEnvFallback(billingStatus: BillingStatus): stri
 }
 
 function partnerSubscriptionCheckoutHref(shop: Shop, billingStatus: BillingStatus): string {
+  if (infinitePayEnabled) {
+    return billingStatus === 'active' ? PLATFORM_SUB_MANAGE_URL : PLATFORM_SUB_CHECKOUT_URL;
+  }
   const planId = shop.mpPreapprovalPlanId?.trim();
   if (planId) return mercadoPagoSubscriptionCheckoutUrl(planId);
   return platformSubscriptionHrefEnvFallback(billingStatus);
@@ -137,24 +141,22 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
             rel="noopener noreferrer"
             className={subscribePrimaryClass}
           >
-            Assinar
+            {infinitePayEnabled && billingStatus === 'active' ? 'Gerenciar assinatura' : 'Assinar'}
           </a>
-        ) : (
+        ) : infinitePayEnabled && billingStatus === 'active' ? null : (
           <button
             type="button"
             disabled
-            title="Peça ao administrador para vincular o plano Mercado Pago da loja ou configure as variáveis VITE_PLATFORM_SUBSCRIPTION_* no .env."
+            title="O administrador precisa configurar o link do plano."
             className={`${subscribePrimaryClass} cursor-not-allowed opacity-60`}
           >
             Assinar
           </button>
         )}
       </div>
-      {!hasSubscriptionLink && (
+      {!hasSubscriptionLink && (!infinitePayEnabled || billingStatus !== 'active') && (
         <p className="mt-3 text-sm text-gray-500">
-          O link de pagamento ainda não está disponível para esta loja. O administrador pode definir o plano Mercado
-          Pago no cadastro da loja; como alternativa de desenvolvimento, use{' '}
-          <span className="font-mono text-xs">VITE_PLATFORM_SUBSCRIPTION_CHECKOUT_URL</span> no .env.
+          O link da mensalidade ainda não está disponível. Fale com o administrador do Smart Cria.
         </p>
       )}
     </section>
@@ -195,7 +197,7 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
   }, []);
 
   useEffect(() => {
-    fetchWallet();
+    if (!infinitePayEnabled) void fetchWallet();
   }, [fetchWallet]);
 
   const handleWithdraw = async (e: React.FormEvent) => {
@@ -268,6 +270,18 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
       setWithdrawLoading(false);
     }
   };
+
+  if (infinitePayEnabled) {
+    return (
+      <div className="space-y-6 pb-20">
+        {BillingSection}
+        <section className="rounded-2xl border border-gray-200 p-5">
+          <h2 className="font-bold">Recebimentos do estabelecimento</h2>
+          <p className="mt-2 text-sm text-gray-600">Consulte as vendas, o saldo e os estornos na conta InfinitePay do estabelecimento.</p>
+        </section>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

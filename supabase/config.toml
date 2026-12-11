@@ -377,6 +377,9 @@ verify_jwt = false
 [functions.create-payment]
 verify_jwt = false
 
+[functions.infinitepay-checkout]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
