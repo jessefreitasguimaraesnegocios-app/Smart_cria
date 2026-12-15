@@ -1,3 +1,4 @@
+import { infinitePayEnabled, usesInfinitePayCheckout } from '../lib/infinitepay';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Shop } from '../types';
@@ -676,7 +677,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   React.useEffect(() => {
-    void loadRuntimeMode();
+    if (!infinitePayEnabled) void loadRuntimeMode();
   }, []);
 
   return (
@@ -687,6 +688,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <p className="text-gray-500">Gerenciamento global da plataforma {APP_NAME}.</p>
         </div>
         <div className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:max-w-none sm:flex-wrap sm:items-stretch">
+          {!infinitePayEnabled && (
           <div className="flex min-w-0 flex-col gap-2">
             <div
               className={`inline-flex h-11 w-full items-center justify-center rounded-xl border px-3 text-center text-xs font-black uppercase tracking-wide ${
@@ -704,9 +706,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               disabled={runtimeModeLoading}
               className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-bold text-white shadow-sm transition-all hover:bg-black disabled:opacity-60"
             >
-              Alternar ambiente
+              Alternar ambiente Asaas
             </button>
           </div>
+          )}
           <button
             onClick={() => setShowAddModal(true)}
             className="inline-flex min-h-[96px] min-w-[130px] items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 text-sm font-bold text-white shadow-lg transition-all hover:bg-indigo-700 sm:min-h-11 sm:min-w-0 sm:rounded-xl"
@@ -736,7 +739,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="p-8 border-b border-gray-50">
           <h3 className="text-xl font-bold text-gray-900">Lista de Parceiros</h3>
           <p className="text-sm text-gray-500 mt-2">
-            Mensalidade, splits e ID da assinatura Asaas só são gravados no banco ao clicar em{' '}
+            As alterações da mensalidade são gravadas ao clicar em{' '}
             <span className="font-semibold text-gray-700">Salvar</span> na linha do parceiro.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -762,6 +765,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           ) : (
             filteredShops.map((shop) => {
+              const isInfinitePayShop = usesInfinitePayCheckout(shop.id);
               const fd = getFinancialDraft(shop);
               const rowFinancialDirty = financialDraftDirty(shop, fd);
               const isSelected = selectedShopId === shop.id;
@@ -782,6 +786,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       >
                         {shopTypeShortLabel(shop.type)}
                       </span>
+                      {isInfinitePayShop ? (
+                        <p className="mt-3 text-xs font-semibold text-gray-600">InfinitePay</p>
+                      ) : (
                       <div className="mt-3 space-y-1">
                         <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                           Ambiente Asaas (loja)
@@ -806,6 +813,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {effectiveAsaasRuntimeForShop(shop) === 'sandbox' ? 'Sandbox' : 'Produção'}
                         </p>
                       </div>
+                      )}
                     </div>
                     {rowFinancialDirty ? (
                       <span className="rounded-lg bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-700">
@@ -825,6 +833,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         {shop.subscriptionActive ? 'Ativa' : 'Inativa'}
                       </p>
                     </div>
+                    {!isInfinitePayShop && (<>
                     <div className="rounded-xl bg-gray-50 p-2.5">
                       <p className="text-gray-400">Split prod.</p>
                       <p className="font-bold text-gray-900">{Number(fd.splitPercent).toFixed(0)}%</p>
@@ -833,6 +842,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <p className="text-gray-400">Split sandbox</p>
                       <p className="font-bold text-gray-900">{Number(fd.splitPercentSandbox).toFixed(0)}%</p>
                     </div>
+                    </>)}
                   </div>
 
                   <div className="mt-4 flex items-center gap-2">
@@ -866,19 +876,20 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <tr>
                 <th className="px-8 py-4">Estabelecimento</th>
                 <th className="px-8 py-4">Tipo</th>
-                <th className="px-8 py-4 w-52">Ambiente Asaas</th>
+                <th className="px-8 py-4 w-52">Pagamento</th>
                 <th className="px-8 py-4">Status Assinatura</th>
                 <th className="px-8 py-4">Mensalidade</th>
-                <th className="px-8 py-4">Plano Mercado Pago</th>
-                <th className="px-8 py-4">Assin. plataforma (Asaas)</th>
-                <th className="px-8 py-4">% Split (produção)</th>
-                <th className="px-8 py-4">% Split (sandbox)</th>
-                <th className="px-8 py-4">Asaas ID</th>
+                {!infinitePayEnabled && (<th className="px-8 py-4">Plano Mercado Pago</th>)}
+                {!infinitePayEnabled && (<th className="px-8 py-4">Assin. plataforma (Asaas)</th>)}
+                {!infinitePayEnabled && (<th className="px-8 py-4">% Split (produção)</th>)}
+                {!infinitePayEnabled && (<th className="px-8 py-4">% Split (sandbox)</th>)}
+                {!infinitePayEnabled && (<th className="px-8 py-4">Asaas ID</th>)}
                 <th className="px-8 py-4 text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {filteredShops.map((shop) => {
+                const isInfinitePayShop = usesInfinitePayCheckout(shop.id);
                 const fd = getFinancialDraft(shop);
                 const rowFinancialDirty = financialDraftDirty(shop, fd);
                 return (
@@ -909,6 +920,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </span>
                   </td>
                   <td className="px-8 py-6 align-top">
+                    {isInfinitePayShop ? (
+                      <span className="text-sm font-semibold text-gray-700">InfinitePay</span>
+                    ) : (
                     <div className="flex flex-col gap-1.5 max-w-52">
                       <select
                         value={shop.asaasRuntimeMode ?? ''}
@@ -930,6 +944,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         Efetivo: {effectiveAsaasRuntimeForShop(shop) === 'sandbox' ? 'Sandbox' : 'Produção'}
                       </span>
                     </div>
+                    )}
                   </td>
                   <td className="px-8 py-6">
                     <div className="flex items-center gap-2">
@@ -953,6 +968,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       />
                     </div>
                   </td>
+                  {!infinitePayEnabled && (isInfinitePayShop ? (
+                    <td colSpan={5} className="px-8 py-6 text-sm text-gray-500">Recebimento direto na conta da loja</td>
+                  ) : (
+                    <>
                   <td className="px-8 py-6 align-top min-w-[200px]">
                     <select
                       value={fd.mercadoPagoPreapprovalPlanId}
@@ -1047,6 +1066,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       )}
                     </div>
                   </td>
+                    </>
+                  ))}
                   <td className="px-8 py-6 text-right">
                     <div className="flex items-center justify-end gap-3 flex-wrap">
                       <button
@@ -1150,6 +1171,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className="w-full rounded-2xl border border-gray-200 bg-gray-50 p-3.5 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
+                {usesInfinitePayCheckout(selectedShop.id) ? (
+                  <p className="text-sm text-gray-600">Mensalidade via InfinitePay. Confira o pagamento antes de atualizar o status da assinatura.</p>
+                ) : (
+                  <>
                 <div className="space-y-1 sm:col-span-2">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                     Plano Mercado Pago (link de assinatura)
@@ -1219,6 +1244,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className="w-full rounded-2xl border border-gray-200 bg-gray-50 p-3.5 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                   />
                 </div>
+                  </>
+                )}
               </div>
 
               <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
@@ -1235,7 +1262,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {selectedShop.subscriptionActive ? 'Assinatura ativa' : 'Assinatura inativa'}
                   </span>
                   <span className="rounded-full bg-white px-3 py-1 font-semibold text-gray-700">
-                    Asaas ID: {selectedShop.asaasAccountId || selectedShop.asaasWalletId || '—'}
+                    {usesInfinitePayCheckout(selectedShop.id) ? 'InfinitePay' : `Asaas ID: ${selectedShop.asaasAccountId || selectedShop.asaasWalletId || '—'}`}
                   </span>
                 </div>
               </div>
@@ -1468,6 +1495,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
 
+                {!infinitePayEnabled && (
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-gray-400 uppercase ml-2">Plano Mercado Pago (mensalidade)</label>
                   <select
@@ -1493,6 +1521,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     O dono da loja usa o botão «Assinar» na aba Saque para abrir o checkout deste plano no Mercado Pago.
                   </p>
                 </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
@@ -1538,6 +1567,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
 
+                {!infinitePayEnabled && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-gray-400 uppercase ml-2">% Split Asaas (produção)</label>
@@ -1576,6 +1606,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <p className="text-xs text-gray-400 mt-1">Usado quando a plataforma está em modo sandbox.</p>
                   </div>
                 </div>
+                )}
 
                 <button 
                   disabled={isSubmitting}

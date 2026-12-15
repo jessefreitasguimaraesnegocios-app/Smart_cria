@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import Layout from '../components/Layout';
 import ShopDashboard from '../views/ShopDashboard';
 import ShopCustomization from '../views/ShopCustomization';
-import ShopOnboarding from '../views/ShopOnboarding';
+import { usesInfinitePayCheckout } from '../lib/infinitepay';
 import ShopWallet from '../views/ShopWallet';
 import ShopOrders from '../views/ShopOrders';
 import ShopAgenda, { type AgendaSchedulePayload } from '../views/ShopAgenda';
@@ -34,7 +34,6 @@ export default function PartnerArea() {
   const [currentView, setCurrentView] = useState<
     | 'shop-dashboard'
     | 'shop-agenda'
-    | 'shop-onboarding'
     | 'shop-wallet'
     | 'shop-customization'
     | 'shop-orders'
@@ -54,7 +53,7 @@ export default function PartnerArea() {
 
   useEffect(() => {
     if (!isStaff) return;
-    if (currentView === 'shop-customization' || currentView === 'shop-onboarding') {
+    if (currentView === 'shop-customization') {
       setCurrentView('shop-dashboard');
     }
   }, [isStaff, currentView]);
@@ -316,7 +315,7 @@ export default function PartnerArea() {
         banner_image: updated.bannerImage ?? null,
         primary_color: updated.primaryColor ?? null,
         theme: updated.theme ?? 'MODERN',
-        pass_fees_to_customer: updated.passFeesToCustomer === true,
+        ...(!usesInfinitePayCheckout(shopId) && { pass_fees_to_customer: updated.passFeesToCustomer === true }),
         store_categories: updated.storeCategories ?? null,
       })
       .eq('id', shopId);
@@ -463,23 +462,23 @@ export default function PartnerArea() {
       read: false,
     }, ...prev]);
 
-    await reloadShop();
-
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (token) {
-        await fetch('/api/partner/professionals/provision-wallets', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ shopId }),
-        });
+    if (!usesInfinitePayCheckout(shopId)) {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (token) {
+          await fetch('/api/partner/professionals/provision-wallets', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ shopId }),
+          });
+        }
+      } catch {
+        // Provisionamento de subconta é best-effort; não bloqueia salvamento.
       }
-    } catch {
-      // Provisionamento de subconta é best-effort; não bloqueia salvamento.
     }
 
     await reloadShop();
@@ -530,6 +529,7 @@ export default function PartnerArea() {
         notifications={notifications}
         onMarkRead={markAllAsRead}
         partnerBrandPrimary={myShop.primaryColor}
+        partnerUsesInfinitePay={usesInfinitePayCheckout(myShop.id)}
       >
         <div className="flex min-h-[42vh] items-center justify-center p-4 md:p-6">
           <div className="w-full max-w-xl rounded-3xl border border-amber-200 bg-amber-50 p-6 text-amber-900 shadow-xl">
@@ -563,7 +563,7 @@ export default function PartnerArea() {
                 onClick={() => setCurrentView('shop-wallet')}
                 className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
               >
-                Ir para Saque
+                {usesInfinitePayCheckout(myShop.id) ? 'Ir para Financeiro' : 'Ir para Saque'}
               </button>
               <button
                 type="button"
@@ -588,6 +588,7 @@ export default function PartnerArea() {
       notifications={notifications}
       onMarkRead={markAllAsRead}
       partnerBrandPrimary={myShop.primaryColor}
+      partnerUsesInfinitePay={usesInfinitePayCheckout(myShop.id)}
     >
       {currentView === 'shop-dashboard' && (
         <ShopDashboard
@@ -628,7 +629,6 @@ export default function PartnerArea() {
           }}
         />
       )}
-      {currentView === 'shop-onboarding' && <ShopOnboarding shop={myShop} />}
       {currentView === 'shop-wallet' && (
         <ShopWallet
           shop={myShop}

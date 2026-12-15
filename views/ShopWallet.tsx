@@ -3,7 +3,7 @@ import { Shop } from '../types';
 import { supabase } from '../src/lib/supabase';
 import { type BillingStatus, billingStatusLabel } from '../lib/shopBilling';
 import { mercadoPagoSubscriptionCheckoutUrl } from '../lib/platformMercadoPagoPlans';
-import { infinitePayEnabled } from '../lib/infinitepay';
+import { usesInfinitePayCheckout } from '../lib/infinitepay';
 
 interface WalletTransaction {
   id: string;
@@ -44,7 +44,7 @@ function platformSubscriptionHrefEnvFallback(billingStatus: BillingStatus): stri
 }
 
 function partnerSubscriptionCheckoutHref(shop: Shop, billingStatus: BillingStatus): string {
-  if (infinitePayEnabled) {
+  if (usesInfinitePayCheckout(shop.id)) {
     return billingStatus === 'active' ? PLATFORM_SUB_MANAGE_URL : PLATFORM_SUB_CHECKOUT_URL;
   }
   const planId = shop.mpPreapprovalPlanId?.trim();
@@ -98,6 +98,7 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
   const [bankDigit, setBankDigit] = useState('');
   const [bankCode, setBankCode] = useState('001');
 
+  const infinitePayEnabled = usesInfinitePayCheckout(shop.id);
   const subscriptionHref = partnerSubscriptionCheckoutHref(shop, billingStatus);
   const hasSubscriptionLink = subscriptionHref.length > 0;
 
@@ -198,7 +199,7 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
 
   useEffect(() => {
     if (!infinitePayEnabled) void fetchWallet();
-  }, [fetchWallet]);
+  }, [fetchWallet, infinitePayEnabled]);
 
   const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -15,6 +15,8 @@ interface LayoutProps {
   onMarkRead?: () => void;
   /** Cor da marca da loja (parceiro): ativos do menu usam esta cor */
   partnerBrandPrimary?: string | null;
+  partnerUsesInfinitePay?: boolean;
+  showAdminWallet?: boolean;
   /**
    * Sessão já existe mas o perfil ainda carrega (role PENDING).
    * Mostra o menu de cliente para o catálogo aparecer cedo, sem ecrã inteiro a bloquear.
@@ -31,6 +33,8 @@ const Layout: React.FC<LayoutProps> = ({
   notifications = [],
   onMarkRead,
   partnerBrandPrimary,
+  partnerUsesInfinitePay = false,
+  showAdminWallet = true,
   showClientShellDuringProfileLoad = false,
 }) => {
   const [showNotifCenter, setShowNotifCenter] = useState(false);
@@ -77,14 +81,16 @@ const Layout: React.FC<LayoutProps> = ({
                 >
                   <i className="fas fa-chart-line w-5"></i> Dashboard Admin
                 </button>
-                <button
-                  onClick={() => onNavigate('admin-wallet')}
-                  className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition-all duration-200 ${
-                    currentView === 'admin-wallet' ? navActiveIndigo : navInactive
-                  }`}
-                >
-                  <i className="fas fa-wallet w-5"></i> Saque
-                </button>
+                {showAdminWallet && (
+                  <button
+                    onClick={() => onNavigate('admin-wallet')}
+                    className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition-all duration-200 ${
+                      currentView === 'admin-wallet' ? navActiveIndigo : navInactive
+                    }`}
+                  >
+                    <i className="fas fa-wallet w-5"></i> Saque
+                  </button>
+                )}
                 <button
                   onClick={() => onNavigate('admin-owner-whatsapp')}
                   className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition-all duration-200 ${
@@ -129,7 +135,7 @@ const Layout: React.FC<LayoutProps> = ({
                     currentView === 'shop-wallet' ? shopNavActive : navInactive
                   }`}
                 >
-                  <i className="fas fa-wallet w-5"></i> Saque
+                  <i className="fas fa-wallet w-5"></i> {partnerUsesInfinitePay ? 'Financeiro' : 'Saque'}
                 </button>
                 {user.role === 'SHOP' && (
                   <button
@@ -392,7 +398,7 @@ const Layout: React.FC<LayoutProps> = ({
                 }`}
               >
                 <i className="fas fa-wallet text-xl"></i>
-                <span className="mt-1 text-[10px]">Saque</span>
+                <span className="mt-1 text-[10px]">{partnerUsesInfinitePay ? 'Financeiro' : 'Saque'}</span>
               </button>
               <button
                 onClick={() => onNavigate('shop-orders')}
@@ -428,17 +434,19 @@ const Layout: React.FC<LayoutProps> = ({
                 <i className="fas fa-chart-line text-xl"></i>
                 <span className="mt-1 text-[10px]">Admin</span>
               </button>
-              <button
-                onClick={() => onNavigate('admin-wallet')}
-                className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${
-                  currentView === 'admin-wallet'
-                    ? 'text-indigo-600 dark:text-indigo-300'
-                    : 'text-(--app-text-muted)'
-                }`}
-              >
-                <i className="fas fa-wallet text-xl"></i>
-                <span className="mt-1 text-[10px]">Saque</span>
-              </button>
+              {showAdminWallet && (
+                <button
+                  onClick={() => onNavigate('admin-wallet')}
+                  className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${
+                    currentView === 'admin-wallet'
+                      ? 'text-indigo-600 dark:text-indigo-300'
+                      : 'text-(--app-text-muted)'
+                  }`}
+                >
+                  <i className="fas fa-wallet text-xl"></i>
+                  <span className="mt-1 text-[10px]">Saque</span>
+                  </button>
+              )}
               <button
                 onClick={() => onNavigate('admin-owner-whatsapp')}
                 className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${

@@ -1,7 +1,9 @@
 # Beauty Hub — sistema para barbearia & salão
 
-Hub completo: cliente agenda e paga em **PIX**, parceiro gerencia a loja, admin cuida das contas.  
-Stack: **React + Vite**, **Supabase** (auth, banco, realtime, Edge Functions) e **Asaas**.
+Clientes pagam agendamentos e pedidos pelo checkout do estabelecimento. O parceiro gerencia a loja e o administrador acompanha as assinaturas.
+Stack **React + Vite**, **Supabase** e **InfinitePay**, com Asaas durante a transição.
+
+Para configurar uma loja na InfinitePay, veja o [guia de ativação](./docs/INFINITEPAY.md).
 
 > Quer entender o produto antes de mergulhar no técnico? Lê o **[SOBRE-O-APP.md](./SOBRE-O-APP.md)** (é rápido).
 
@@ -105,9 +107,9 @@ Tabelas `product_catalog_categories` e `product_catalog_items` (migration `20260
 
 `POST /api/partner/professionals/provision-wallets` fala com o provisionador externo. Variáveis: ver **[ASAAS_PROVISIONER_ENV.md](./ASAAS_PROVISIONER_ENV.md)**.
 
-### Documentos (onboarding Asaas)
+### Documentos do Asaas (integração legada)
 
-Área **Documentos** no parceiro. `GET /api/partner/onboarding` devolve status e links (ex.: `onboardingUrl`).  
+Para a integração legada, `GET /api/partner/onboarding` devolve status e links da conta Asaas.
 No Asaas, para chave de subconta automática: habilitar gerenciamento de chaves de subconta + **whitelist de IP** do servidor que chama a API (Vercel costuma exigir IP fixo de egress se for o caso).
 
 ---

@@ -8,6 +8,7 @@ import {
   formatBrazilPhone,
   normalizeLoginEmailInput,
 } from '../lib/brInputMasks';
+import { usesInfinitePayCheckout } from '../lib/infinitepay';
 import { supabase } from '../src/lib/supabase';
 import { uploadShopMediaAndGetPublicUrl } from '../lib/shopMediaUpload';
 import {
@@ -229,6 +230,7 @@ interface ShopCustomizationProps {
 }
 
 const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onStaffAccessCreated }) => {
+  const useInfinitePay = usesInfinitePayCheckout(shop.id);
   const [staffLoginEmail, setStaffLoginEmail] = useState<Record<string, string>>({});
   const [staffLoginPassword, setStaffLoginPassword] = useState<Record<string, string>>({});
   const [staffCreatingId, setStaffCreatingId] = useState<string | null>(null);
@@ -769,23 +771,25 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
 
           {(() => {
             const platformFeePct = 100 - (shop.splitPercent ?? 95);
-            const passFees = formData.passFeesToCustomer ?? false;
+            const passFees = !useInfinitePay && formData.passFeesToCustomer === true;
             return (
               <>
-                <label className="flex items-center gap-3 p-4 rounded-2xl bg-gray-50 border border-gray-100 mb-6 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={passFees}
-                    onChange={() => setFormData({ ...formData, passFeesToCustomer: !passFees })}
-                    className="w-5 h-5 rounded border-gray-300 accent-(--shop-primary) focus:ring-(--shop-primary)"
-                  />
-                  <div>
-                    <span className="font-semibold text-gray-900">Repassar taxas para os clientes</span>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Ative para informar o valor que você vai receber; o app calcula o preço mínimo a cobrar (sua taxa + R$ 1,99 Asaas): centavos abaixo de ,50 viram ,50; de ,50 a ,99 sobe para o próximo real.
-                    </p>
-                  </div>
-                </label>
+                {!useInfinitePay && (
+                  <label className="flex items-center gap-3 p-4 rounded-2xl bg-gray-50 border border-gray-100 mb-6 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={passFees}
+                      onChange={() => setFormData({ ...formData, passFeesToCustomer: !passFees })}
+                      className="w-5 h-5 rounded border-gray-300 accent-(--shop-primary) focus:ring-(--shop-primary)"
+                    />
+                    <div>
+                      <span className="font-semibold text-gray-900">Repassar taxas para os clientes</span>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Ative para informar o valor que você vai receber; o app calcula o preço mínimo a cobrar (sua taxa + R$ 1,99 Asaas): centavos abaixo de ,50 viram ,50; de ,50 a ,99 sobe para o próximo real.
+                      </p>
+                    </div>
+                  </label>
+                )}
 
           <div className="space-y-4">
             {formData.services.map((service) => {
@@ -899,7 +903,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                   setIsSaving(true);
                   try {
                     const platformFeePct = 100 - (shop.splitPercent ?? 95);
-                    const passFees = formData.passFeesToCustomer ?? false;
+                    const passFees = !useInfinitePay && formData.passFeesToCustomer === true;
                     const dataToSave = passFees
                       ? {
                           ...formData,
@@ -1080,9 +1084,11 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                       className="w-full bg-white px-3 py-1.5 rounded-lg text-xs border border-gray-100 focus:ring-2 focus:ring-(--shop-primary) outline-none"
                     />
                    </div>
-                   <p className="text-[10px] text-gray-500">
-                    {pro.asaasWalletId ? `Carteira vinculada: ${pro.asaasWalletId}` : 'Carteira Asaas ainda não vinculada.'}
-                   </p>
+                   {!useInfinitePay && (
+                     <p className="text-[10px] text-gray-500">
+                       {pro.asaasWalletId ? `Carteira vinculada: ${pro.asaasWalletId}` : 'Carteira Asaas ainda não vinculada.'}
+                     </p>
+                   )}
                    {isUuid(pro.id) && (
                      <div className="mt-3 pt-3 border-t border-gray-200 space-y-2">
                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Acesso Sou parceiro</p>
@@ -1271,24 +1277,26 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
 
           {(() => {
             const platformFeePct = 100 - (shop.splitPercent ?? 95);
-            const passFees = formData.passFeesToCustomer ?? false;
+            const passFees = !useInfinitePay && formData.passFeesToCustomer === true;
             const storefrontCategories = normalizeStoreCategories(formData.storeCategories);
             return (
               <>
-                <label className="flex items-center gap-3 p-4 rounded-2xl bg-gray-50 border border-gray-100 mb-6 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={passFees}
-                    onChange={() => setFormData({ ...formData, passFeesToCustomer: !passFees })}
-                    className="w-5 h-5 rounded border-gray-300 accent-(--shop-primary) focus:ring-(--shop-primary)"
-                  />
-                  <div>
-                    <span className="font-semibold text-gray-900">Repassar taxas para os clientes</span>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      Ative para informar o valor que você vai receber por produto; o app calcula o preço mínimo a cobrar (sua taxa + R$ 1,99 Asaas): centavos abaixo de ,50 viram ,50; de ,50 a ,99 sobe para o próximo real.
-                    </p>
-                  </div>
-                </label>
+                {!useInfinitePay && (
+                  <label className="flex items-center gap-3 p-4 rounded-2xl bg-gray-50 border border-gray-100 mb-6 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={passFees}
+                      onChange={() => setFormData({ ...formData, passFeesToCustomer: !passFees })}
+                      className="w-5 h-5 rounded border-gray-300 accent-(--shop-primary) focus:ring-(--shop-primary)"
+                    />
+                    <div>
+                      <span className="font-semibold text-gray-900">Repassar taxas para os clientes</span>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Ative para informar o valor que você vai receber por produto; o app calcula o preço mínimo a cobrar (sua taxa + R$ 1,99 Asaas): centavos abaixo de ,50 viram ,50; de ,50 a ,99 sobe para o próximo real.
+                      </p>
+                    </div>
+                  </label>
+                )}
 
           <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-4">
             <div className="mb-3">
@@ -1460,7 +1468,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                   setIsSaving(true);
                   try {
                     const platformFeePct = 100 - (shop.splitPercent ?? 95);
-                    const passFees = formData.passFeesToCustomer ?? false;
+                    const passFees = !useInfinitePay && formData.passFeesToCustomer === true;
                     const dataToSave = passFees
                       ? {
                           ...formData,

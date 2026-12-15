@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Shop, Order, PartnerAgendaAppointment } from '../types';
+import { usesInfinitePayCheckout } from '../lib/infinitepay';
 import { shouldShowPartnerAsaasSetupBanner } from '../lib/partnerOnboardingBanner';
 import { agendaCalendarDayKey, ymdLocal } from '../lib/agendaCalendarDay';
 
@@ -105,7 +106,7 @@ const ShopDashboard: React.FC<ShopDashboardProps> = ({
   const [attendingAppointmentId, setAttendingAppointmentId] = useState<string | null>(null);
   const [copyLinkState, setCopyLinkState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [gridClock, setGridClock] = useState(0);
-  const showAsaasSetupBanner = !staffMode && shouldShowPartnerAsaasSetupBanner(shop);
+  const showAsaasSetupBanner = !staffMode && !usesInfinitePayCheckout(shop.id) && shouldShowPartnerAsaasSetupBanner(shop);
 
   const handleCopyShareLink = async () => {
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';

@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import Layout from '../components/Layout';
 import AdminDashboard from '../views/AdminDashboard';
 import AdminWallet from '../views/AdminWallet';
+import { infinitePayEnabled } from '../lib/infinitepay';
 import AdminOwnerWhatsApp from '../views/AdminOwnerWhatsApp';
 import { Shop } from '../types';
 import { supabase } from '../src/lib/supabase';
@@ -111,6 +112,7 @@ export default function AdminArea() {
       onLogout={handleLogout}
       onNavigate={setCurrentView}
       currentView={currentView}
+      showAdminWallet={!infinitePayEnabled}
       notifications={notifications}
       onMarkRead={markAllAsRead}
     >
@@ -132,7 +134,7 @@ export default function AdminArea() {
           onLoadMoreShops={loadMoreShops}
         />
       )}
-      {currentView === 'admin-wallet' && <AdminWallet />}
+      {!infinitePayEnabled && currentView === 'admin-wallet' && <AdminWallet />}
     </Layout>
   );
 }
