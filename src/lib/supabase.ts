@@ -15,7 +15,8 @@ export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '', {
   auth: {
     storage: tabAuth.storage,
     storageKey: tabAuth.storageKey,
-    flowType: 'pkce',
+    // Keep the existing Google callback compatible with browser redirects.
+    flowType: 'implicit',
     persistSession: true,
     autoRefreshToken: true,
   },
