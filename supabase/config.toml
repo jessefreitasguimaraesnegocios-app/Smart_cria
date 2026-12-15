@@ -365,14 +365,6 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# Webhook Asaas: sem JWT do Supabase; validação via header asaas-access-token (ASAAS_WEBHOOK_TOKEN)
-[functions.asaas-webhook]
-verify_jwt = false
-
-# Callback do provisionador externo (Bearer SHOP_FINANCE_WEBHOOK_SECRET, não JWT Supabase)
-[functions.shop-finance-webhook]
-verify_jwt = false
-
 # PIX: validação do utilizador dentro da função (auth.getUser(jwt)); evita 401 estranhos na gateway com alguns clientes
 [functions.create-payment]
 verify_jwt = false

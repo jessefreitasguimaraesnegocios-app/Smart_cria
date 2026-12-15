@@ -22,7 +22,9 @@ Cada estabelecimento habilita o Checkout Integrado na própria conta InfinitePay
 
 Para uma loja ativada, a aba **Financeiro** mostra a assinatura e orienta a consultar recebimentos no painel InfinitePay. Na personalização, o lojista edita o preço cobrado diretamente. Repasse de taxas, provisionamento de carteiras da equipe e configuração de split pertencem ao fluxo Asaas das lojas em transição.
 
-Pagamentos confirmados após o cancelamento da reserva ou sem estoque disponível ficam com `status = 'review'` em `infinitepay_checkouts`. Confira a transação na conta da loja e faça o estorno por lá se a venda não puder ser cumprida. Mantenha o webhook Asaas durante a conciliação das cobranças antigas. Novas cobranças usam a InfinitePay e cada loja precisa ter a própria conta vinculada.
+Pagamentos confirmados após o cancelamento da reserva ou sem estoque disponível ficam com `status = 'review'` em `infinitepay_checkouts`. Confira a transação na conta da loja e faça o estorno por lá se a venda não puder ser cumprida. Novas cobranças usam a InfinitePay e cada loja precisa ter a própria conta vinculada.
+
+O webhook Asaas foi desativado. As reservas pendentes do Asaas foram canceladas no Smart Cria e os recibos históricos ficam no schema privado `payment_archive`.
 
 ## Mensalidade do Smart Cria
 
