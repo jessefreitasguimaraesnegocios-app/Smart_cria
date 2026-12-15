@@ -128,7 +128,11 @@ Deno.serve(async (request) => {
           items: [{ description: kind === "booking" ? "Agendamento Smart Cria" : "Pedido Smart Cria", quantity: 1, price: checkout.amount_cents }],
           redirect_url: publicUrl,
           webhook_url: projectUrl.replace(/\/$/, "") + "/functions/v1/infinitepay-checkout?webhook=1",
-          options: { single_payment: true, valid_until: new Date(checkout.expires_at).toISOString() },
+          options: {
+            require_delivery_address: false,
+            single_payment: true,
+            valid_until: new Date(checkout.expires_at).toISOString(),
+          },
         }),
         signal: AbortSignal.timeout(8000),
       });

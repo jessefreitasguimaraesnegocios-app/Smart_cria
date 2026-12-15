@@ -18,11 +18,11 @@ Cada estabelecimento habilita o Checkout Integrado na própria conta InfinitePay
 4. No Supabase, defina o secret `INFINITEPAY_RETURN_URL` com o endereço HTTPS da aplicação e a rota `/pagamento/infinitepay`. Para produção, use `https://smart-cria.vercel.app/pagamento/infinitepay`.
 5. Publique a Edge Function `infinitepay-checkout` usando o `verify_jwt = false` do `supabase/config.toml`. A criação e a consulta do cliente validam o usuário na função. O webhook público confirma cada transação com `payment_check` antes de alterar o pedido ou a agenda.
 6. Para ativar em uma única loja, configure `VITE_INFINITEPAY_PILOT_SHOP_ID` com seu UUID e deixe `VITE_PAYMENT_PROVIDER` desativada. Use `VITE_PAYMENT_PROVIDER=infinitepay` somente depois de configurar todas as lojas que precisam aceitar pagamentos. Nessa modalidade, uma loja sem chave configurada não abre checkout.
-7. Na virada de produção, publique a versão atualizada da Edge Function `create-payment` e configure `PAYMENT_PROVIDER=infinitepay` nos secrets do Supabase e nas variáveis de servidor da Vercel para impedir novas cobranças pelo Asaas em versões antigas do PWA.
+7. Na virada de produção, publique a versão atualizada da Edge Function `create-payment`. O endpoint antigo devolve HTTP 410 para clientes com versões antigas do PWA. A Vercel aplica o mesmo comportamento à rota `/api/payments/create`.
 
 Para uma loja ativada, a aba **Financeiro** mostra a assinatura e orienta a consultar recebimentos no painel InfinitePay. Na personalização, o lojista edita o preço cobrado diretamente. Repasse de taxas, provisionamento de carteiras da equipe e configuração de split pertencem ao fluxo Asaas das lojas em transição.
 
-Pagamentos confirmados após o cancelamento da reserva ou sem estoque disponível ficam com `status = 'review'` em `infinitepay_checkouts`. Confira a transação na conta da loja e faça o estorno por lá se a venda não puder ser cumprida. Durante a migração, mantenha o webhook Asaas ativo para conciliar cobranças antigas. Para reverter a criação de novas cobranças, restaure as variáveis do frontend e do servidor. O webhook InfinitePay pode continuar conciliando links já emitidos.
+Pagamentos confirmados após o cancelamento da reserva ou sem estoque disponível ficam com `status = 'review'` em `infinitepay_checkouts`. Confira a transação na conta da loja e faça o estorno por lá se a venda não puder ser cumprida. Mantenha o webhook Asaas durante a conciliação das cobranças antigas. Novas cobranças usam a InfinitePay e cada loja precisa ter a própria conta vinculada.
 
 ## Mensalidade do Smart Cria
 
