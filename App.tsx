@@ -1,6 +1,6 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AppQueryProvider } from './contexts/AppQueryProvider';
 import ClientArea from './pages/ClientArea';
@@ -22,15 +22,24 @@ function AppRoutes() {
   );
 }
 
+function SessionRoutes() {
+  const { user } = useAuth();
+  return (
+    <React.Fragment key={user?.id ?? 'anonymous'}>
+      <AppQueryProvider>
+        <AppRoutes />
+      </AppQueryProvider>
+    </React.Fragment>
+  );
+}
+
 export default function App() {
   return (
-    <AppQueryProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <AppRoutes />
-          <PwaInstallModal />
-        </AuthProvider>
-      </ThemeProvider>
-    </AppQueryProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <SessionRoutes />
+        <PwaInstallModal />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

@@ -393,11 +393,11 @@ export default function ClientArea() {
         .eq('id', data.user.id)
         .maybeSingle();
       if (profileError) {
-        await supabase.auth.signOut();
+        await signOut();
         return { error: 'Não foi possível validar seu perfil. Tente de novo ou use «Sou parceiro».' };
       }
       if (isPartnerOrAdminRole(profile?.role)) {
-        await supabase.auth.signOut();
+        await signOut();
         return { error: 'Esta área é só para clientes. Parceiros, equipe e administradores devem usar o link "Sou parceiro" no topo.' };
       }
       /** Perfil completo: `onAuthStateChange` + `refreshProfile` evitam await duplicado e destravam a UI mais cedo. */

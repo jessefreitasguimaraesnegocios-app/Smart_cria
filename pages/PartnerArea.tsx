@@ -257,11 +257,11 @@ export default function PartnerArea() {
         .eq('id', data.user.id)
         .maybeSingle();
       if (profileError) {
-        await supabase.auth.signOut();
+        await signOut();
         return { error: 'Não foi possível validar seu perfil. Tente de novo; se persistir, contate o suporte.' };
       }
       if (!profile || isClientOnlyRole(profile.role)) {
-        await supabase.auth.signOut();
+        await signOut();
         return {
           error:
             'Este login está como cliente em profiles: o id do seu e-mail (Authentication → User UID) precisa ser o mesmo da linha com role admin ou barbearia. Ajuste com UPDATE em public.profiles ou corrija o role dessa linha.',

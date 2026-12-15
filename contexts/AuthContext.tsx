@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { User as AppUser, UserRole } from '../types';
-import { supabase } from '../src/lib/supabase';
+import { signOutCurrentTab, supabase } from '../src/lib/supabase';
 import { normalizeProfileRoleFromDb, type DbProfileRole } from '../lib/profileRole';
 
 type ProfileRole = DbProfileRole;
@@ -132,154 +132,82 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } as Profile;
   }, []);
 
-  const refreshProfile = useCallback(async () => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const user = session?.user ?? null;
+  const activeUserId = useRef<string | null>(null);
+  const profileRequest = useRef(0);
+
+  const applySession = useCallback(async (user: { id: string; email?: string } | null, reloadProfile = false) => {
+    const nextId = user?.id ?? null;
+    const changed = activeUserId.current !== nextId;
+    activeUserId.current = nextId;
+    setSessionUserId(nextId);
+    setEmail(user?.email ?? null);
+    if (changed || !user) setProfile(null);
     if (!user) {
-      setProfile(null);
-      setEmail(null);
-      setSessionUserId(null);
+      profileRequest.current += 1;
       setLoading(false);
       return;
     }
-    /** Só bloqueia a app inteira quando ainda não há perfil (login / primeira hidratação) — não ao salvar «Meu Perfil». */
-    const blockUi = profile == null || profile.id !== user.id;
-    if (blockUi) setLoading(true);
+    if (!changed && !reloadProfile) return;
+
+    const request = ++profileRequest.current;
+    if (changed) setLoading(true);
     try {
-      setEmail(user.email ?? null);
-      setSessionUserId(user.id);
-      const p = await fetchProfile(user.id);
-      setProfile(p);
+      const nextProfile = await fetchProfile(user.id);
+      if (profileRequest.current === request) setProfile(nextProfile);
+    } catch (error) {
+      console.error('[AuthContext] fetchProfile', error);
     } finally {
-      if (blockUi) setLoading(false);
+      if (profileRequest.current === request) setLoading(false);
     }
-  }, [fetchProfile, profile]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const safeSetLoading = (v: boolean) => { if (!cancelled) setLoading(v); };
-
-    /** Não usar timeout global em loading: punha loading=false com sessão já definida e perfil ainda a null → flash de «PENDING» no ClientArea. */
-
-    /** Abas em background pausam timers do GoTrue; ao voltar, força leitura da sessão e refresh se precisar. */
-    const onVisibility = () => {
-      if (document.visibilityState !== 'visible' || cancelled) return;
-      void supabase.auth.getSession();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-
-    try {
-      supabase.auth.getSession().then(async ({ data: { session } }) => {
-        try {
-          if (session?.user) {
-            setEmail(session.user.email ?? null);
-            if (!cancelled) setSessionUserId(session.user.id);
-            const p = await fetchProfile(session.user.id);
-            if (!cancelled) {
-              setProfile(p);
-            }
-          } else {
-            setProfile(null);
-            setEmail(null);
-            setSessionUserId(null);
-          }
-        } finally {
-          safeSetLoading(false);
-        }
-      }).catch(() => {
-        setProfile(null);
-        setEmail(null);
-        setSessionUserId(null);
-        safeSetLoading(false);
-      });
-    } catch (_) {
-      safeSetLoading(false);
-    }
-
-    /**
-     * Não fazer await pesado direto no callback do GoTrue (risco de deadlock / fila interna).
-     * @see https://supabase.com/docs/reference/javascript/auth-onauthstatechange
-     */
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
-        safeSetLoading(true);
-        setEmail(session.user.email ?? null);
-        setSessionUserId(session.user.id);
-        window.setTimeout(() => {
-          if (cancelled) return;
-          void (async () => {
-            try {
-              const p = await fetchProfile(session.user.id);
-              if (cancelled) return;
-              setProfile(p);
-            } catch (e) {
-              console.error('[AuthContext] onAuthStateChange fetchProfile', e);
-            } finally {
-              safeSetLoading(false);
-            }
-          })();
-        }, 0);
-        return;
-      }
-
-      // GoTrue pode emitir USER_DELETED; o tipo AuthChangeEvent do SDK às vezes não inclui.
-      const evt = event as string;
-      const shouldClearSession =
-        event === 'SIGNED_OUT' ||
-        evt === 'USER_DELETED' ||
-        (event === 'INITIAL_SESSION' && !session);
-      if (shouldClearSession) {
-        setProfile(null);
-        setEmail(null);
-        setSessionUserId(null);
-      }
-      safeSetLoading(false);
-    });
-
-    return () => {
-      cancelled = true;
-      document.removeEventListener('visibilitychange', onVisibility);
-      subscription.unsubscribe();
-    };
   }, [fetchProfile]);
 
+  const refreshProfile = useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user.id === activeUserId.current) await applySession(session.user, true);
+  }, [applySession]);
+
+  useEffect(() => {
+    let eventVersion = 0;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // Token renewal does not reload the profile or unmount authenticated routes.
+      if (event === 'TOKEN_REFRESHED' && session?.user.id === activeUserId.current) return;
+      const version = ++eventVersion;
+      // Supabase callbacks must return before making requests with the client.
+      window.setTimeout(() => {
+        if (version === eventVersion) void applySession(session?.user ?? null, event === 'USER_UPDATED');
+      }, 0);
+    });
+    return () => {
+      eventVersion += 1;
+      profileRequest.current += 1;
+      activeUserId.current = null;
+      subscription.unsubscribe();
+    };
+  }, [applySession]);
+
   const signIn = useCallback(async (emailInput: string, password: string) => {
-    setLoading(true);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email: emailInput, password });
       if (error) return { error: error.message };
-      if (!data.user) return { error: 'Erro ao entrar.' };
-      setEmail(data.user.email ?? null);
-      setSessionUserId(data.user.id);
-      const p = await fetchProfile(data.user.id);
-      setProfile(p);
+      if (!data.session) return { error: 'Erro ao entrar.' };
+      await applySession(data.session.user);
       return { error: null };
     } catch (e) {
       return { error: e instanceof Error ? e.message : 'Erro ao conectar. Tente novamente.' };
-    } finally {
-      setLoading(false);
     }
-  }, [fetchProfile]);
+  }, [applySession]);
 
   const signUp = useCallback(async (emailInput: string, password: string) => {
-    setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({ email: emailInput, password });
       if (error) return { error: error.message };
       if (!data.user) return { error: 'Erro ao criar conta.' };
-      setEmail(data.user.email ?? null);
-      setSessionUserId(data.user.id);
-      const p = await fetchProfile(data.user.id);
-      setProfile(p);
+      if (data.session) await applySession(data.session.user);
       return { error: null };
     } catch (e) {
       return { error: e instanceof Error ? e.message : 'Erro ao conectar. Tente novamente.' };
-    } finally {
-      setLoading(false);
     }
-  }, [fetchProfile]);
+  }, [applySession]);
 
   const signInWithGoogle = useCallback(async () => {
     try {
@@ -297,20 +225,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      await Promise.race([
-        supabase.auth.signOut(),
-        new Promise<void>((resolve) => {
-          window.setTimeout(resolve, 10_000);
-        }),
-      ]);
-    } catch {
-      /* rede instável: limpa UI mesmo assim */
+      await signOutCurrentTab();
+    } finally {
+      await applySession(null);
     }
-    setProfile(null);
-    setEmail(null);
-    setSessionUserId(null);
-    setLoading(false);
-  }, []);
+  }, [applySession]);
 
   const updateProfile = useCallback(async (data: { full_name?: string; avatar_url?: string; cpf_cnpj?: string; phone?: string }) => {
     const uid = profile?.id;
@@ -323,7 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const user: AppUser | null = useMemo(() => {
     if (!sessionUserId) return null;
-    if (profile) return toAppUser(profile, email || '');
+    if (profile?.id === sessionUserId) return toAppUser(profile, email || '');
     return pendingAppUser(sessionUserId, email || '');
   }, [sessionUserId, profile, email]);
 

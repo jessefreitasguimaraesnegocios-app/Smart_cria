@@ -43,7 +43,7 @@ export function entriesToShops(entries: ClientCatalogEntry[]): Shop[] {
 export function readClientCatalogCache(): PersistedClientCatalog | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(CLIENT_CATALOG_CACHE_STORAGE_KEY);
+    const raw = window.sessionStorage.getItem(CLIENT_CATALOG_CACHE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PersistedClientCatalog>;
     if (parsed.v !== 2 || !Array.isArray(parsed.entries)) return null;
@@ -68,7 +68,7 @@ export function writeClientCatalogCache(entries: ClientCatalogEntry[]): void {
       maxRowUpdatedAt: computeMaxRowUpdatedAt(entries),
       entries,
     };
-    window.localStorage.setItem(CLIENT_CATALOG_CACHE_STORAGE_KEY, JSON.stringify(payload));
+    window.sessionStorage.setItem(CLIENT_CATALOG_CACHE_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // quota exceeded ou modo privado — ignora; a UI continua com dados em memória
   }

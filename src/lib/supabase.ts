@@ -1,27 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
+import { createTabAuthStorage } from './tabAuthStorage';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-const REMEMBER_ME_KEY = 'beautyhub_remember_me';
-
-const storage = {
-  getItem: (key: string) => {
-    if (key === REMEMBER_ME_KEY) return localStorage.getItem(key);
-    return (localStorage.getItem(REMEMBER_ME_KEY) === 'false' ? sessionStorage : localStorage).getItem(key);
-  },
-  setItem: (key: string, value: string) => {
-    if (key === REMEMBER_ME_KEY) {
-      localStorage.setItem(key, value);
-      return;
-    }
-    (localStorage.getItem(REMEMBER_ME_KEY) === 'false' ? sessionStorage : localStorage).setItem(key, value);
-  },
-  removeItem: (key: string) => {
-    sessionStorage.removeItem(key);
-    localStorage.removeItem(key);
-  },
-};
+const projectKey = supabaseUrl ? `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token` : 'smart-cria-auth';
+const tabAuth = createTabAuthStorage(projectKey);
 
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn('Supabase credentials missing. Ensure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set.');
@@ -29,9 +13,21 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '', {
   auth: {
-    storage,
+    storage: tabAuth.storage,
+    storageKey: tabAuth.storageKey,
+    flowType: 'pkce',
     persistSession: true,
     autoRefreshToken: true,
-    lock: (_name, _acquireTimeout, fn) => fn(),
   },
 });
+
+export async function signOutCurrentTab() {
+  try {
+    await supabase.auth.signOut({ scope: 'local' });
+  } catch {
+    // The tab must lose access even when the logout request fails offline.
+  } finally {
+    await tabAuth.clear();
+    await supabase.realtime.setAuth();
+  }
+}

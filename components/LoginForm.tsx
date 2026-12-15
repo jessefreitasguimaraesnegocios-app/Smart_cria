@@ -28,7 +28,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -87,7 +86,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     e.preventDefault();
     setError(null);
     setLoading(true);
-    localStorage.setItem('beautyhub_remember_me', rememberMe ? 'true' : 'false');
     const timeoutMs = 15000;
     const timeoutPromise = new Promise<{ error: string | null }>((_, reject) =>
       setTimeout(() => reject(new Error('Tempo esgotado. Verifique sua conexão e tente novamente.')), timeoutMs)
@@ -177,15 +175,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             </button>
           </div>
         </div>
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={rememberMe}
-            onChange={e => setRememberMe(e.target.checked)}
-            className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600"
-          />
-          <span className="text-sm text-gray-600">Permanecer logado</span>
-        </label>
         {error && (
           <p className="text-sm text-red-600 bg-red-50 p-3 rounded-xl">{error}</p>
         )}
