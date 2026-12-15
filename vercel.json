@@ -1,6 +1,14 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path((?!api(?:/|$)).*)",
+      "has": [{ "type": "host", "value": "sistema-barbearias.vercel.app" }],
+      "destination": "https://smart-cria.vercel.app/:path",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/favicon.ico", "destination": "/favicon.svg" },
     { "source": "/((?!assets/)(?!api/).*)", "destination": "/index.html" }
