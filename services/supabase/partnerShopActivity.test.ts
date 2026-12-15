@@ -1,5 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { loadPartnerShopActivity } from './partnerShopActivity';
+import { loadPartnerShopActivity, mapDbRowToShopPartnerOrderRow } from './partnerShopActivity';
+
+it.each(['<script>texto', 'joao>', '', null])('uses the customer reference for an invalid profile name (%s)', (full_name) => {
+  const order = mapDbRowToShopPartnerOrderRow(
+    { id: 'o1', client_id: '12345678-0000', status: 'PAID' },
+    { full_name }
+  );
+
+  expect(order.clientDisplayName).toBe('Cliente #12345678');
+});
 
 describe('loadPartnerShopActivity', () => {
   it('merges appointments and orders in parallel', async () => {

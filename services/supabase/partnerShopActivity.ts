@@ -101,6 +101,9 @@ export function mapDbRowToShopPartnerOrderRow(
   const pid = String(r.client_id);
   const createdRaw = r.created_at ? String(r.created_at) : new Date().toISOString();
   const nameFromProf = prof?.full_name?.trim();
+  const clientDisplayName = nameFromProf && !/[<>]/.test(nameFromProf)
+    ? nameFromProf
+    : `Cliente #${pid.slice(0, 8)}`;
   const snap = parseHandoverSnapshot(r.handed_over_items_snapshot);
   return {
     id: String(r.id),
@@ -111,7 +114,7 @@ export function mapDbRowToShopPartnerOrderRow(
     status: (r.status as Order['status']) || 'PENDING',
     date: new Date(createdRaw).toLocaleDateString('pt-BR'),
     createdAtIso: createdRaw,
-    clientDisplayName: nameFromProf || `Cliente #${pid.slice(0, 8)}`,
+    clientDisplayName,
     clientAvatarUrl: prof?.avatar_url?.trim() || null,
     handedOverAtIso: r.handed_over_at != null ? String(r.handed_over_at) : null,
     handedOverByUserId: r.handed_over_by_user_id != null ? String(r.handed_over_by_user_id) : null,
