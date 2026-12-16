@@ -4,7 +4,7 @@ import type { Appointment } from '../../types';
 export const CLIENT_LIST_PAGE_SIZE = 20;
 
 export const APPOINTMENTS_SELECT_CLIENT =
-  'id, client_id, shop_id, service_id, professional_id, date, time, status, amount, created_at';
+  'id, client_id, shop_id, service_id, professional_id, date, time, status, amount, cancelled_at, created_at';
 
 /** Cliente: mais recentes primeiro (data ↓, horário ↓, created_at ↓). */
 export function sortAppointmentsClientList(list: Appointment[]): Appointment[] {

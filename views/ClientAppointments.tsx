@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Appointment, Shop, User } from '../types';
-import { isClientListVisibleAppointment } from '../lib/clientAppointmentVisibility';
+import { missedAppointment, isClientListVisibleAppointment } from '../lib/clientAppointmentVisibility';
 import { supabase } from '../src/lib/supabase';
 
 function ShopAppointmentThumb({
@@ -106,12 +106,18 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
   loadingMore = false,
   onLoadMore,
 }) => {
-  const userApts = appointments
+  const userApts = React.useMemo(() => appointments
     .filter((a) => a.clientId === user.id)
-    .filter((a) => isClientListVisibleAppointment(a));
+    .filter((a) => isClientListVisibleAppointment(a)), [appointments, user.id]);
   const [serviceNameById, setServiceNameById] = useState<Record<string, string>>({});
   const [cancelConfirmAptId, setCancelConfirmAptId] = useState<string | null>(null);
-  const [selectedApt, setSelectedApt] = useState<Appointment | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedApt = userApts.find(a => a.id === selectedId);
+  const missedNotice = (
+    <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+      <strong>Não comparecimento</strong> · O horário passou sem confirmação de atendimento.
+    </p>
+  );
 
   useEffect(() => {
     const serviceIds: string[] = Array.from(
@@ -163,7 +169,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
     setCancelConfirmAptId(null);
   };
 
-  const cancelConfirmApt = cancelConfirmAptId ? userApts.find((a) => a.id === cancelConfirmAptId) ?? null : null;
+  const cancelConfirmApt = cancelConfirmAptId ? userApts.find((a) => a.id === cancelConfirmAptId && !missedAppointment(a) && a.status !== 'CANCELLED' && a.status !== 'COMPLETED') ?? null : null;
   const cancelConfirmShop = cancelConfirmApt ? shops.find((s) => s.id === cancelConfirmApt.shopId) : undefined;
 
   const selectedAptShop = selectedApt ? shops.find((s) => s.id === selectedApt.shopId) : undefined;
@@ -184,7 +190,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
         : 'bg-gray-100 text-gray-400';
 
   const statusLabel = (status: Appointment['status']) =>
-    status === 'PAID' ? 'Pago' : status === 'PENDING' ? 'Aguardando pagamento' : status;
+    status === 'PAID' ? 'Pago' : status === 'PENDING' ? 'Aguardando pagamento' : status === 'CANCELLED' ? 'Cancelado' : 'Concluído';
 
   return (
     <div className="space-y-8 animate-fade-in pb-10">
@@ -261,7 +267,8 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
                     </div>
                   </div>
 
-                  {apt.status !== 'CANCELLED' && apt.status !== 'COMPLETED' && (
+                  {missedAppointment(apt) && missedNotice}
+                  {!missedAppointment(apt) && apt.status !== 'CANCELLED' && apt.status !== 'COMPLETED' && (
                     <button
                       type="button"
                       onClick={() => setCancelConfirmAptId(apt.id)}
@@ -273,7 +280,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setSelectedApt(apt)}
+                    onClick={() => setSelectedId(apt.id)}
                     className="hidden md:flex w-full mt-2 bg-gray-50 hover:bg-indigo-50 text-indigo-600 dark:bg-zinc-800 dark:hover:bg-indigo-500/15 dark:text-indigo-300 py-3 rounded-xl text-sm font-bold transition-all items-center justify-center gap-2"
                   >
                     <i className="fas fa-eye"></i> Detalhes do Agendamento
@@ -289,7 +296,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
           })}
         </div>
       ) : null}
-      {userApts.length > 0 && hasMore && onLoadMore ? (
+      {hasMore && onLoadMore ? (
         <div className="flex justify-center pt-6">
           <button
             type="button"
@@ -307,7 +314,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
           </button>
         </div>
       ) : null}
-      {userApts.length === 0 ? (
+      {userApts.length === 0 && !hasMore ? (
         <div className="text-center py-20 bg-white rounded-4xl border-2 border-dashed border-gray-200">
           <div className="w-20 h-20 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">
             <i className="far fa-calendar-times"></i>
@@ -325,7 +332,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
               <h3 className="text-xl font-bold text-gray-900">Detalhes do Agendamento</h3>
               <button
                 type="button"
-                onClick={() => setSelectedApt(null)}
+                onClick={() => setSelectedId(null)}
                 className="text-gray-400 hover:text-gray-900 p-2"
               >
                 <i className="fas fa-times text-xl"></i>
@@ -372,6 +379,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
                 </div>
               </div>
 
+              {missedAppointment(selectedApt) ? missedNotice : (
               <div className="bg-indigo-50 p-4 rounded-2xl flex items-center gap-3">
                 <i className="fas fa-info-circle text-indigo-600" aria-hidden />
                 <p className="text-[10px] text-indigo-600 font-bold uppercase leading-tight">
@@ -379,11 +387,12 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
                 </p>
               </div>
 
-              {selectedApt.status !== 'CANCELLED' && selectedApt.status !== 'COMPLETED' && (
+              )}
+              {!missedAppointment(selectedApt) && selectedApt.status !== 'CANCELLED' && selectedApt.status !== 'COMPLETED' && (
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedApt(null);
+                    setSelectedId(null);
                     setCancelConfirmAptId(selectedApt.id);
                   }}
                   className="w-full text-red-500 text-xs font-bold uppercase tracking-widest hover:text-red-700 transition-colors flex items-center justify-center gap-2 py-2"
@@ -396,7 +405,7 @@ const ClientAppointments: React.FC<ClientAppointmentsProps> = ({
             <div className="p-6 pt-0">
               <button
                 type="button"
-                onClick={() => setSelectedApt(null)}
+                onClick={() => setSelectedId(null)}
                 className="w-full bg-gray-900 text-white py-4 rounded-2xl font-bold"
               >
                 Fechar

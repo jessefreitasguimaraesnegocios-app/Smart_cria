@@ -138,6 +138,7 @@ export interface Shop {
 }
 
 export interface Appointment {
+  cancelledAt?: string;
   id: string;
   clientId: string;
   shopId: string;

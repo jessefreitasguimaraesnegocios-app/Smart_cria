@@ -10,6 +10,7 @@ export function mapRowToAppointment(r: Record<string, unknown>): Appointment {
     professionalId: String(r.professional_id),
     date: typeof r.date === 'string' ? r.date.split('T')[0] : String(r.date),
     time: typeof r.time === 'string' ? String(r.time).slice(0, 8) : String(r.time),
+    cancelledAt: typeof r.cancelled_at === "string" ? r.cancelled_at : undefined,
     status: (r.status as Appointment['status']) || 'PENDING',
     amount: Number(r.amount) || 0,
     tip: r.tip != null ? Number(r.tip) : undefined,

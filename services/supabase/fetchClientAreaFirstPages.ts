@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Appointment, Order } from '../../types';
-import { getBrazilDateStringISO } from '../../lib/brazilCalendarDate';
 import { appointmentsClientVisibleOrFilter } from '../../lib/clientAppointmentVisibility';
 import { ordersClientVisibleOrFilter } from '../../lib/clientOrderVisibility';
 import { mapRowToAppointment } from './appointmentMapping';
@@ -11,12 +10,11 @@ export async function fetchClientAppointmentsFirstPage(
   client: SupabaseClient,
   clientId: string
 ): Promise<Appointment[]> {
-  const todayBr = getBrazilDateStringISO();
   const { data, error } = await client
     .from('appointments')
     .select(APPOINTMENTS_SELECT_CLIENT)
     .eq('client_id', clientId)
-    .or(appointmentsClientVisibleOrFilter(todayBr))
+    .or(appointmentsClientVisibleOrFilter())
     .order('date', { ascending: false })
     .order('time', { ascending: false })
     .order('created_at', { ascending: false })

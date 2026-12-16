@@ -28,7 +28,6 @@ import {
   CLIENT_LIST_PAGE_SIZE,
   sortAppointmentsClientList,
 } from '../services/supabase/clientListQueries';
-import { getBrazilDateStringISO } from '../lib/brazilCalendarDate';
 import { appointmentsClientVisibleOrFilter, isClientListVisibleAppointment } from '../lib/clientAppointmentVisibility';
 import { isClientListVisibleOrder, ordersClientVisibleOrFilter } from '../lib/clientOrderVisibility';
 import { clientAreaQueryKeys } from '../lib/clientAreaQueryKeys';
@@ -142,12 +141,11 @@ export default function ClientArea() {
     setAppointmentsLoadingMore(true);
     const start = appointmentsNextOffset.current;
     try {
-      const todayBr = getBrazilDateStringISO();
       const { data, error } = await supabase
         .from('appointments')
         .select(APPOINTMENTS_SELECT_CLIENT)
         .eq('client_id', user.id)
-        .or(appointmentsClientVisibleOrFilter(todayBr))
+        .or(appointmentsClientVisibleOrFilter())
         .order('date', { ascending: false })
         .order('time', { ascending: false })
         .order('created_at', { ascending: false })
@@ -547,9 +545,16 @@ export default function ClientArea() {
           hasMore={appointmentsHasMore}
           loadingMore={appointmentsLoadingMore}
           onLoadMore={() => void loadMoreAppointments()}
-          onCancel={id => {
-            setAppointments(prev => prev.map(a => a.id === id ? { ...a, status: 'CANCELLED' } : a));
-            addNotification('Agendamento cancelado', 'Conforme nossa política, 50% será reembolsado.', 'WARNING');
+          onCancel={async id => {
+            const { data, error } = await supabase.rpc('cancel_client_appointment', { p_id: id });
+            if (error || !data) {
+              window.alert('Não foi possível cancelar. Atualize a página e confira o agendamento.');
+              return;
+            }
+            setAppointments(prev => prev.map(a => a.id === id
+              ? { ...a, status: 'CANCELLED', cancelledAt: data } : a));
+            void queryClient.invalidateQueries({ queryKey: clientAreaQueryKeys.appointmentsP1(user.id) });
+            addNotification('Agendamento cancelado', 'O cancelamento foi registrado.', 'WARNING');
           }}
         />
       )}

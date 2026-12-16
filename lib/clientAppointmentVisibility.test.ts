@@ -1,15 +1,29 @@
-import { describe, expect, it } from 'vitest';
-import { isClientListVisibleAppointment } from './clientAppointmentVisibility';
+import { expect, it } from 'vitest';
+import { isClientListVisibleAppointment as visible, missedAppointment } from './clientAppointmentVisibility';
 
-describe('isClientListVisibleAppointment', () => {
-  it('mostra não-COMPLETED independentemente da data', () => {
-    expect(isClientListVisibleAppointment({ status: 'PAID', date: '2020-01-01' }, '2026-04-15')).toBe(true);
-    expect(isClientListVisibleAppointment({ status: 'PENDING', date: '2020-01-01' }, '2026-04-15')).toBe(true);
-  });
+const slot = { date: '2026-12-15', time: '22:30:00' };
+const start = Date.parse('2026-12-16T01:30:00Z');
 
-  it('mostra COMPLETED só se date >= hoje (BRT injetado)', () => {
-    expect(isClientListVisibleAppointment({ status: 'COMPLETED', date: '2026-04-15' }, '2026-04-15')).toBe(true);
-    expect(isClientListVisibleAppointment({ status: 'COMPLETED', date: '2026-04-16' }, '2026-04-15')).toBe(true);
-    expect(isClientListVisibleAppointment({ status: 'COMPLETED', date: '2026-04-14' }, '2026-04-15')).toBe(false);
-  });
+it.each(['PAID', 'PENDING'] as const)('avisa por 24h após o horário (%s)', status => {
+  const a = { ...slot, status };
+  expect(missedAppointment(a, start - 1)).toBe(false);
+  expect(missedAppointment(a, start)).toBe(true);
+  expect(visible(a, start + 86400000 - 1)).toBe(true);
+  expect(visible(a, start + 86400000)).toBe(false);
+});
+
+it('conta duas horas do cancelamento, independentemente da data marcada', () => {
+  const a = { ...slot, status: 'CANCELLED' as const, cancelledAt: '2026-12-12T15:00:00Z' };
+  const end = Date.parse('2026-12-12T17:00:00Z');
+  expect(visible(a, end - 1)).toBe(true);
+  expect(visible(a, end)).toBe(false);
+  expect(visible({ ...a, cancelledAt: undefined }, end)).toBe(false);
+  expect(missedAppointment(a, start)).toBe(false);
+});
+
+it('mantém concluídos até a meia-noite de Brasília', () => {
+  const a = { ...slot, status: 'COMPLETED' as const };
+  expect(missedAppointment(a, start)).toBe(false);
+  expect(visible(a, Date.parse('2026-12-16T02:59:59Z'))).toBe(true);
+  expect(visible(a, Date.parse('2026-12-16T03:00:00Z'))).toBe(false);
 });
