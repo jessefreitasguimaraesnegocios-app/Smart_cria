@@ -518,7 +518,11 @@ export default function PartnerArea() {
   const billingStatus = resolveShopBillingStatus(myShop);
   const partnerAccessAllowed = isShopAllowedToOperate(myShop);
   const remainingTrialDays = trialDaysRemaining(myShop);
-  const monthlyAmount = Number(myShop.subscriptionAmount ?? 99);
+  const planAmount = Number(import.meta.env.VITE_PLATFORM_SUBSCRIPTION_AMOUNT);
+  const monthlyAmount = usesInfinitePayCheckout(myShop.id) && Number.isFinite(planAmount) && planAmount > 0
+    ? planAmount
+    : Number(myShop.subscriptionAmount ?? 99);
+  const monthlyPrice = monthlyAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   if (!partnerAccessAllowed) {
     return (
       <Layout
@@ -542,7 +546,7 @@ export default function PartnerArea() {
                 <strong>Status:</strong> {billingStatusLabel(billingStatus)}
               </p>
               <p className="mt-1">
-                <strong>Mensalidade:</strong> R$ {monthlyAmount.toFixed(2)}/mês
+                <strong>Mensalidade:</strong> {monthlyPrice}/mês
               </p>
               {remainingTrialDays > 0 ? (
                 <p className="mt-1">

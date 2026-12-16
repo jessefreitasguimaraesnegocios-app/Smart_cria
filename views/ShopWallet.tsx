@@ -127,7 +127,7 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Assinatura da plataforma</p>
-          <h3 className="mt-1 text-lg font-bold text-gray-900">R$ {monthlyAmount.toFixed(2)}/mês</h3>
+          <h3 className="mt-1 text-lg font-bold text-gray-900">{formatCurrency(monthlyAmount)}/mês</h3>
           <p className="mt-1 text-sm text-gray-600">{billingHint}</p>
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusPillClass}`}>
