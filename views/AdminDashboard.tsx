@@ -999,7 +999,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       />
                     </div>
                     {isInfinitePayShop && <p className="mt-1 text-xs text-gray-500">
-                      {fd.monthlyCheckout === null ? 'Plano padrão' : fd.monthlyCheckout === 'checkout' ? 'Por ciclo' : 'Plano próprio'}
+                      {fd.monthlyCheckout === null ? 'Plano padrão' : fd.monthlyCheckout === 'checkout' ? 'Por ciclo' : 'Plano Mensal'}
                     </p>}
                   </td>
                   {!infinitePayEnabled && (isInfinitePayShop ? (
