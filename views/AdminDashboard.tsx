@@ -8,7 +8,7 @@ import {
   fetchAdminShopById,
   type AdminShopsAggregateStats,
 } from '../services/supabase/shops';
-import { APP_NAME } from '../lib/branding';
+import { PartnerDirectory } from './PartnerDirectory';
 import { shopTypeAdminPillClass, shopTypeShortLabel } from '../lib/shopTypeDisplay';
 import { MP_PREAPPROVAL_PLAN_OPTIONS } from '../lib/platformMercadoPagoPlans';
 
@@ -710,13 +710,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, []);
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      <header className="space-y-4">
+    <div className="pd-dashboard space-y-5 animate-fade-in">
+      <header className="pd-header">
         <div>
-          <h2 className="text-3xl font-display font-bold text-gray-900">Portal do Administrador</h2>
-          <p className="text-gray-500">Gerenciamento global da plataforma {APP_NAME}.</p>
+          <h2>Gestão de parceiros</h2>
+          <p>Estabelecimentos, assinaturas e mensalidades</p>
         </div>
-        <div className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:max-w-none sm:flex-wrap sm:items-stretch">
+        <div className="flex flex-wrap items-center gap-2">
           {!infinitePayEnabled && (
           <div className="flex min-w-0 flex-col gap-2">
             <div
@@ -741,52 +741,41 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
           <button
             onClick={() => setShowAddModal(true)}
-            className="inline-flex min-h-[96px] min-w-[130px] items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 text-sm font-bold text-white shadow-lg transition-all hover:bg-indigo-700 sm:min-h-11 sm:min-w-0 sm:rounded-xl"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 text-sm font-bold text-white shadow-lg transition-all hover:bg-indigo-700 sm:min-h-11 sm:min-w-0 sm:rounded-xl"
           >
             <i className="fas fa-plus"></i>
-            <span className="text-center leading-tight">Adicionar Parceiro</span>
+            <span className="text-center leading-tight">Novo parceiro</span>
           </button>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-8 rounded-4xl border border-gray-100 shadow-sm">
-          <p className="text-gray-500 font-medium mb-1">Total de Parceiros</p>
-          <p className="text-4xl font-black text-indigo-600">{adminStats.totalShops}</p>
-        </div>
-        <div className="bg-white p-8 rounded-4xl border border-gray-100 shadow-sm">
-          <p className="text-gray-500 font-medium mb-1">Assinaturas Ativas</p>
-          <p className="text-4xl font-black text-green-500">{adminStats.activeSubscriptions}</p>
-        </div>
-        <div className="bg-white p-8 rounded-4xl border border-gray-100 shadow-sm">
-          <p className="text-gray-500 font-medium mb-1">MRR Estimado</p>
-          <p className="text-4xl font-black text-indigo-900">R$ {adminStats.mrrEstimate.toFixed(2)}</p>
-        </div>
+      <div className="pd-stats">
+        <section><i className="fas fa-store" aria-hidden="true" /><div><p>Parceiros</p><strong>{adminStats.totalShops}</strong></div></section>
+        <section><i className="fas fa-circle-check" aria-hidden="true" /><div><p>Assinaturas ativas</p><strong>{adminStats.activeSubscriptions}</strong></div></section>
+        <section><i className="fas fa-chart-line" aria-hidden="true" /><div><p>Receita mensal estimada</p>
+          <strong>{adminStats.mrrEstimate.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong></div></section>
       </div>
 
-      <div className="bg-white rounded-4xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="p-8 border-b border-gray-50">
-          <h3 className="text-xl font-bold text-gray-900">Lista de Parceiros</h3>
-          <p className="text-sm text-gray-500 mt-2">
-            As alterações da mensalidade são gravadas ao clicar em{' '}
-            <span className="font-semibold text-gray-700">Salvar</span> na linha do parceiro.
-          </p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <label className="relative block w-full sm:max-w-sm">
-              <i className="fas fa-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
-              <input
-                type="text"
-                placeholder="Buscar parceiro por nome, e-mail ou tipo"
-                value={shopSearch}
-                onChange={(e) => setShopSearch(e.target.value)}
-                className="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-800 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </label>
-            <div className="text-xs text-gray-500 sm:text-right">
-              {filteredShops.length} de {shops.length} parceiros exibidos
-            </div>
+      <div className="pd-panel">
+        <div className="pd-tools">
+          <div><h3>Estabelecimentos</h3>
+            {infinitePayEnabled && <p className="text-xs text-gray-500 mt-1">Pagamentos via InfinitePay</p>}
           </div>
+          <label>
+            <i className="fas fa-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+            <input type="search" aria-label="Buscar parceiros" placeholder="Buscar por nome, e-mail ou tipo"
+              value={shopSearch} onChange={e => setShopSearch(e.target.value)} />
+          </label>
         </div>
+        {infinitePayEnabled ? (
+          <PartnerDirectory shops={filteredShops} selectedId={selectedShopId} savingId={savingFinancialShopId}
+            draft={getFinancialDraft} dirty={shop => financialDraftDirty(shop, getFinancialDraft(shop))}
+            price={(shop, amount) => patchFinancialDraft(shop, {
+              subscriptionAmount: amount, monthlyCheckout: getFinancialDraft(shop).monthlyCheckout ?? 'checkout',
+            })}
+            save={saveShopFinancialDraft} edit={openEditShop} select={setSelectedShopId}
+            toggle={toggleSubscription} remove={deleteShop} reset={() => setShopSearch('')} />
+        ) : (<>
         <div className="p-4 space-y-3 md:hidden">
           {filteredShops.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
@@ -1150,6 +1139,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </tbody>
           </table>
         </div>
+        </>)}
         {shopsHasMore ? (
           <div className="p-6 border-t border-gray-50 flex justify-center">
             <button
