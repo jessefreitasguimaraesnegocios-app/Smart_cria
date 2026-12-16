@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
-import { monthlyCents } from '../monthlyBilling';
-import { getBrazilDateStringISO } from '../brazilCalendarDate';
+import { monthlyCents } from '../monthlyBilling.js';
+import { getBrazilDateStringISO } from '../brazilCalendarDate.js';
 
 export async function monthlyCheckout(db: SupabaseClient, shopId: string, userId: string, expected: unknown) {
   const { data: shop, error } = await db.from('shops')

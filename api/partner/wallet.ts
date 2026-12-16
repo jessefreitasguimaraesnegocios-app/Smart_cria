@@ -2,13 +2,13 @@
 // Usa a chave da subconta (asaas_api_key) para balance / financialTransactions / transfers.
 // URL base da API Asaas alinha a `platform_runtime_settings.asaas_mode` (igual a `api/payments/create.ts`).
 
-import { monthlyCheckout } from '../../lib/server/monthlyCheckout';
+import { monthlyCheckout } from '../../lib/server/monthlyCheckout.js';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   asaasRuntimeModeFromPlatformRow,
   parseShopAsaasRuntimeOverride,
   resolveEffectiveAsaasRuntimeMode,
-} from '../../lib/payments/resolve-shop-split';
+} from '../../lib/payments/resolve-shop-split.js';
 
 /** Inline: evita import de `lib/` na Vercel (Node não executa .ts copiado só com includeFiles). */
 async function insertFinancialAudit(

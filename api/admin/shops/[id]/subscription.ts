@@ -1,5 +1,5 @@
-import { monthlyCents, validPlanUrl } from '../../../../lib/monthlyBilling';
-import { getBrazilDateStringISO } from '../../../../lib/brazilCalendarDate';
+import { monthlyCents, validPlanUrl } from '../../../../lib/monthlyBilling.js';
+import { getBrazilDateStringISO } from '../../../../lib/brazilCalendarDate.js';
 // Vercel Serverless: PATCH /api/admin/shops/:id/subscription
 // Atualiza subscription_active, subscription_amount, split_percent (prod) e split_percent_sandbox da loja (service role)
 
