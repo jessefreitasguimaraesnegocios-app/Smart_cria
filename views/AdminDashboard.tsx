@@ -504,13 +504,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const toggleSubscription = async (shop: Shop) => {
+  const toggleSubscription = async (shop: Shop, confirmPayment = false) => {
+    const paidThrough = confirmPayment
+      ? window.prompt('Após conferir o pagamento na InfinitePay, informe o último dia do ciclo pago (AAAA-MM-DD).', shop.infinitePayPaidThrough ?? '')
+      : null;
+    if (confirmPayment && !paidThrough) return;
     const next = !shop.subscriptionActive;
     try {
       const response = await fetch(`/api/admin/shops/${shop.id}/subscription`, {
         method: 'PATCH',
         headers: await adminAuthHeaders(),
-        body: JSON.stringify({ subscriptionActive: next })
+        body: JSON.stringify(confirmPayment ? { infinitePayPaidThrough: paidThrough.trim() } : { subscriptionActive: next })
       });
       const data = await parseSubscriptionPatchResponse(response);
       if (data.success && data.shop) {
@@ -1172,7 +1176,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   />
                 </div>
                 {usesInfinitePayCheckout(selectedShop.id) ? (
-                  <p className="text-sm text-gray-600">Mensalidade via InfinitePay. Confira o pagamento antes de atualizar o status da assinatura.</p>
+                  <div className="space-y-2">
+                    <p className="text-sm text-gray-600">
+                      {selectedShop.infinitePayPaidThrough
+                        ? `Último ciclo confirmado até ${selectedShop.infinitePayPaidThrough.split('-').reverse().join('/')}.`
+                        : 'Nenhum pagamento InfinitePay confirmado.'}
+                    </p>
+                    <button type="button" className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white"
+                      onClick={() => void toggleSubscription(selectedShop, true)}>
+                      Confirmar pagamento
+                    </button>
+                  </div>
                 ) : (
                   <>
                 <div className="space-y-1 sm:col-span-2">

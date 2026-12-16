@@ -1,3 +1,4 @@
+import { getBrazilDateStringISO } from '../lib/brazilCalendarDate';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Shop } from '../types';
 import { supabase } from '../src/lib/supabase';
@@ -102,8 +103,14 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
   const subscriptionHref = partnerSubscriptionCheckoutHref(shop, billingStatus);
   const hasSubscriptionLink = subscriptionHref.length > 0;
 
+  const paymentConfirmed = Boolean(
+    shop.infinitePayPaidThrough && shop.infinitePayPaidThrough >= getBrazilDateStringISO()
+  );
+  const awaitingConfirmation = infinitePayEnabled && billingStatus === 'active' && !paymentConfirmed;
+  const unpaidLabel = shop.infinitePayPaidThrough ? 'Pagamento em atraso' : 'Aguardando pagamento';
+
   const statusPillClass =
-    billingStatus === 'active'
+    awaitingConfirmation ? 'bg-amber-100 text-amber-700' : billingStatus === 'active'
       ? 'bg-emerald-100 text-emerald-700'
       : billingStatus === 'trialing'
         ? 'bg-blue-100 text-blue-700'
@@ -111,7 +118,11 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
           ? 'bg-amber-100 text-amber-700'
           : 'bg-red-100 text-red-700';
   const billingHint =
-    billingStatus === 'active'
+    awaitingConfirmation
+      ? shop.infinitePayPaidThrough
+        ? 'O último ciclo confirmado terminou. Aguardando confirmação da nova mensalidade.'
+        : 'Aguardando confirmação do pagamento da mensalidade.'
+      : billingStatus === 'active'
       ? 'Seu estabelecimento está em dia e com acesso completo.'
       : billingStatus === 'trialing'
         ? `Teste grátis ativo. Restam ${remainingTrialDays} dia(s) para contratar a mensalidade.`
@@ -131,7 +142,7 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
           <p className="mt-1 text-sm text-gray-600">{billingHint}</p>
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusPillClass}`}>
-          {billingStatusLabel(billingStatus)}
+          {awaitingConfirmation ? unpaidLabel : billingStatusLabel(billingStatus)}
         </span>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
