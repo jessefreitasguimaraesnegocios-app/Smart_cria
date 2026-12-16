@@ -57,9 +57,6 @@ export default async function handler(
     }
 
     const body = req.body || {};
-    if (body.monthlyCheckout === 'checkout' && !process.env.INFINITEPAY_PLATFORM_API_KEY?.trim()) {
-      return res.status(503).json({ success: false, error: 'Configure INFINITEPAY_PLATFORM_API_KEY no servidor antes de personalizar a mensalidade.' });
-    }
     const requestedTrialDaysRaw = Number((body as { trialDays?: unknown }).trialDays);
     const trialDays: 15 | 30 = requestedTrialDaysRaw === 30 ? 30 : 15;
     const functionUrl = `${SUPABASE_URL}/functions/v1/create-shop`;

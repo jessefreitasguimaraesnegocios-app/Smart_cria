@@ -24,7 +24,9 @@ it('aceita somente links de planos da InfinitePay', () => {
 it('confere titular, valor e ciclo e reutiliza a cobrança da loja', async () => {
   const shop = { name: 'Loja', subscription_amount: 159.99, monthly_checkout: 'checkout', infinitepay_paid_through: null as string | null };
   let link: unknown;
-  const db = { from(table: string) {
+  const url = 'https://checkout.infinitepay.io/exemplo';
+  const request = vi.fn(async (_name: string, _init: { body: { items: { price: number }[]; options: { single_payment: boolean } } }) => ({ data: { url } }));
+  const db = { functions: { invoke: request }, from(table: string) {
     const filters: Record<string, string> = {};
     return {
       select() { return this; }, delete() { return this; }, lte() { return {}; },
@@ -36,10 +38,6 @@ it('confere titular, valor e ciclo e reutiliza a cobrança da loja', async () =>
       },
     };
   } } as unknown as SupabaseClient;
-  const url = 'https://checkout.infinitepay.io/exemplo';
-  const request = vi.fn(async (_url: string, _init: RequestInit) => ({ ok: true, json: async () => ({ url }) }));
-  vi.stubGlobal('fetch', request);
-  vi.stubEnv('INFINITEPAY_PLATFORM_API_KEY', 'test');
   await expect(monthlyCheckout(db, 'shop', 'other', 15999)).rejects.toThrow();
   await expect(monthlyCheckout(db, 'shop', 'owner', 100)).rejects.toThrow();
   shop.infinitepay_paid_through = '2099-01-01';
@@ -48,7 +46,8 @@ it('confere titular, valor e ciclo e reutiliza a cobrança da loja', async () =>
   shop.infinitepay_paid_through = null;
   for (let i = 0; i < 2; i++) expect(await monthlyCheckout(db, 'shop', 'owner', 15999)).toBe(url);
   expect(request).toHaveBeenCalledTimes(1);
-  const body = JSON.parse(String(request.mock.calls[0][1].body));
+  expect(request.mock.calls[0][0]).toBe('monthly-link');
+  const body = request.mock.calls[0][1].body;
   expect(body.items[0].price).toBe(15999);
   expect(body.options.single_payment).toBe(true);
 });

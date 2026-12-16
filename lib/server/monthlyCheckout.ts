@@ -29,20 +29,17 @@ export async function monthlyCheckout(db: SupabaseClient, shopId: string, userId
   };
   const cached = await lookup();
   if (cached) return cached;
-  const key = process.env.INFINITEPAY_PLATFORM_API_KEY?.trim();
-  if (!key) throw Error('Checkout não configurado.');
   const expires = new Date(Date.now() + 15 * 60_000).toISOString();
-  const response = await fetch('https://api.checkout.infinitepay.io/links', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Api-Key': key },
-    body: JSON.stringify({
+  const { data: link, error: linkError } = await db.functions.invoke('monthly-link', {
+    body: {
       order_nsu: randomUUID(),
       items: [{ description: 'Mensalidade Smart Cria · ' + shop.name + ' · ' + shopId.slice(0, 8), quantity: 1, price }],
       options: { single_payment: true, require_delivery_address: false, valid_until: expires },
-    }),
-    signal: AbortSignal.timeout(8000),
+    },
+    signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) throw Error('Falha na InfinitePay.');
-  const url = new URL((await response.json()).url);
+  if (linkError || !link?.url) throw Error('Falha na InfinitePay.');
+  const url = new URL(link.url);
   if (url.protocol !== 'https:' || url.username || url.password ||
     !/(^|\.)infinitepay\.(io|com\.br)$/.test(url.hostname)) throw Error('Link inválido.');
   const result = await db.from(links).insert({

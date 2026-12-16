@@ -404,10 +404,7 @@ export default async function handler(
         return res.status(400).json({ success: false, error: 'Link de plano InfinitePay inválido.' });
       }
       if (!monthlyCents(body.subscriptionAmount)) {
-        return res.status(400).json({ success: false, error: 'Informe o valor em reais com até dois centavos decimais.' });
-      }
-      if (mode === 'checkout' && !process.env.INFINITEPAY_PLATFORM_API_KEY?.trim()) {
-        return res.status(503).json({ success: false, error: 'Configure INFINITEPAY_PLATFORM_API_KEY no servidor para gerar cobranças por ciclo.' });
+        return res.status(400).json({ success: false, error: 'Informe o valor em reais com até duas casas decimais.' });
       }
       updates.monthly_checkout = mode;
     }

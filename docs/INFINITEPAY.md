@@ -45,7 +45,7 @@ Para uma loja com acesso liberado, o cartão mostra **Aguardando pagamento** at�
 
 ### Preço por estabelecimento
 
-Antes de publicar, aplique a migração `20261216200000_shop_monthly_checkout.sql`, configure `INFINITEPAY_PLATFORM_API_KEY` no servidor da Vercel com a chave do Checkout Integrado da **plataforma**, publique a função Supabase `create-shop` e faça o deploy do aplicativo. Nunca coloque a chave em variáveis VITE. A migração mantém as lojas existentes no plano padrão, sem transformar valores antigos de referência em cobranças.
+Antes de publicar, aplique a migração `20261216200000_shop_monthly_checkout.sql`, publique as funções Supabase `monthly-link` e `create-shop` e faça o deploy do aplicativo. A função monthly-link usa o segredo da conta da plataforma no Supabase. Ao trocar de chave, atualize também a verificação de identificação na função. Nunca coloque a chave em variáveis VITE. A migração mantém as lojas existentes no plano padrão, sem transformar valores antigos de referência em cobranças.
 
 Em **Admin → Lista de Parceiros**, altere o valor e clique em **Salvar** na linha da loja. Em **Editar**, escolha como receber.
 
