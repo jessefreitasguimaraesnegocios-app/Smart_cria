@@ -45,7 +45,7 @@ function platformSubscriptionHrefEnvFallback(billingStatus: BillingStatus): stri
 
 function partnerSubscriptionCheckoutHref(shop: Shop, billingStatus: BillingStatus): string {
   if (usesInfinitePayCheckout(shop.id)) {
-    return billingStatus === 'active' ? PLATFORM_SUB_MANAGE_URL : PLATFORM_SUB_CHECKOUT_URL;
+    return PLATFORM_SUB_CHECKOUT_URL || (billingStatus === 'active' ? PLATFORM_SUB_MANAGE_URL : '');
   }
   const planId = shop.mpPreapprovalPlanId?.trim();
   if (planId) return mercadoPagoSubscriptionCheckoutUrl(planId);
@@ -142,7 +142,9 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
             rel="noopener noreferrer"
             className={subscribePrimaryClass}
           >
-            {infinitePayEnabled && billingStatus === 'active' ? 'Gerenciar assinatura' : 'Assinar'}
+            {infinitePayEnabled
+              ? PLATFORM_SUB_CHECKOUT_URL ? 'Pagar pela InfinitePay' : 'Gerenciar assinatura'
+              : 'Assinar'}
           </a>
         ) : infinitePayEnabled && billingStatus === 'active' ? null : (
           <button
