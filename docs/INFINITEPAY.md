@@ -28,8 +28,14 @@ O webhook Asaas foi desativado. As reservas pendentes do Asaas foram canceladas 
 
 ## Mensalidade do Smart Cria
 
-Crie um plano mensal em **Planos e Recorrências** na conta InfinitePay da plataforma. Configure o link em `VITE_PLATFORM_SUBSCRIPTION_CHECKOUT_URL` e, se houver um destino de gestão para assinantes ativos, em `VITE_PLATFORM_SUBSCRIPTION_MANAGE_URL`. Registre o pagamento depois de conferi-lo na InfinitePay usando o controle de assinatura ativa do painel administrativo. Revise a situação a cada ciclo, pois o Checkout Integrado não envia os eventos de assinatura dos planos.
+A mensalidade é recebida pela conta InfinitePay da plataforma em **Planos e Recorrências**. Configure o [link do plano Smart Cria](https://invoice.infinitepay.io/plans/jesse-freitas-83o/H2fHLDUoce) em `VITE_PLATFORM_SUBSCRIPTION_CHECKOUT_URL` e o valor de **R$ 169,99/mês** em `VITE_PLATFORM_SUBSCRIPTION_AMOUNT=169.99`. Ao alterar o preço do plano, atualize essa variável no mesmo ambiente e publique novamente o frontend.
 
-Para lojas com recorrência no Asaas, alinhe o último vencimento antigo e o primeiro vencimento novo antes de desligar a cobrança anterior. Confira também o valor mensal exibido para a loja no administrativo.
+1. O parceiro abre **Financeiro → Assinatura da plataforma → Pagar pela InfinitePay**.
+2. Após o pagamento, o administrador confere o recebimento na conta InfinitePay da plataforma e identifica o estabelecimento correspondente.
+3. No painel administrativo, abra a edição da loja, clique em **Confirmar pagamento** e informe o último dia coberto pelo pagamento no formato `AAAA-MM-DD`. Repita a confirmação a cada renovação.
+
+A API pública do Checkout Integrado não envia os eventos desse plano recorrente. A confirmação no admin grava a data em `shops.infinitepay_paid_through` e ativa a assinatura. A coluna foi criada pela migration `20261216020000_infinitepay_paid_cycle.sql` e é protegida contra gravação direta pelo cliente.
+
+Para uma loja com acesso liberado, o cartão mostra **Aguardando pagamento** até a primeira confirmação, **Ativa** e **Em dia** até o último dia do ciclo pago, inclusive, e **Pagamento em atraso** a partir do dia seguinte. O cálculo usa a data de São Paulo. Liberar o acesso pelo admin, por si só, não confirma a mensalidade. O fim do ciclo altera o aviso no cartão, enquanto o bloqueio de acesso segue os controles de assinatura existentes.
 
 [Documentação do Checkout Integrado](https://www.infinitepay.io/checkout-documentacao) · [Planos e Recorrências](https://ajuda.infinitepay.io/pt-BR/articles/9232324-como-automatizar-cobrancas-com-o-planos-e-recorrencias)

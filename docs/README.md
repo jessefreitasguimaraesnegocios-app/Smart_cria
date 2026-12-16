@@ -4,7 +4,7 @@
 
 | Arquivo | Conteúdo |
 |---------|----------|
-| [INFINITEPAY.md](./INFINITEPAY.md) | Checkout por loja e mensalidade da plataforma |
+| [INFINITEPAY.md](./INFINITEPAY.md) | Checkout por loja, plano da plataforma, confirmação no admin e validade do ciclo pago |
 | [FLUXO_ASAAS_WEBHOOK.md](./FLUXO_ASAAS_WEBHOOK.md) | Lojas em transição e conciliação das cobranças Asaas |
 | [MIGRACAO_NOVO_SUPABASE.md](./MIGRACAO_NOVO_SUPABASE.md) | Apontar o app para outro projeto Supabase |
 | [SUPABASE_PROJETO_ATUAL.md](./SUPABASE_PROJETO_ATUAL.md) | Checklist do project ref já usado em `npm run supabase:link` |
