@@ -22,6 +22,7 @@ export function mapAdminShopRow(raw: Record<string, unknown>): Shop {
     products: [],
     subscriptionActive: Boolean(s.subscription_active),
     subscriptionAmount: s.subscription_amount != null ? Number(s.subscription_amount) : 99,
+    monthlyCheckout: typeof s.monthly_checkout === 'string' ? s.monthly_checkout : null,
     infinitePayPaidThrough: typeof s.infinitepay_paid_through === 'string' ? s.infinitepay_paid_through : null,
     billingStatus:
       s.billing_status != null

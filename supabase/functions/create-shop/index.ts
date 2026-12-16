@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
 
     const subRaw = Number(bodySubscriptionAmount);
     const subscription_amount =
-      Number.isFinite(subRaw) && subRaw >= 0 ? Math.min(999999, Math.floor(subRaw)) : 99;
+      Number.isFinite(subRaw) && subRaw >= 0 ? Math.min(999999, Math.round(subRaw * 100) / 100) : 99;
 
     const readSplit0to100 = (raw: unknown, fallback: number): number => {
       const n = Number(raw);
@@ -289,6 +289,7 @@ Deno.serve(async (req: Request) => {
         type: resolvedShopType,
         subscription_active: true,
         subscription_amount,
+        ...(bodyJson.monthlyCheckout === "checkout" && subscription_amount >= 1 ? { monthly_checkout: "checkout" } : {}),
         split_percent,
         split_percent_sandbox,
         mp_preapproval_plan_id: mpPlanTrim,

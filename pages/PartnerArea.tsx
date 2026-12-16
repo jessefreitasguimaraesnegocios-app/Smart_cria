@@ -1,3 +1,5 @@
+import { monthlyPriceForShop } from '../lib/monthlyBilling';
+import { MonthlyPayment } from '../views/MonthlyPayment';
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -519,9 +521,7 @@ export default function PartnerArea() {
   const partnerAccessAllowed = isShopAllowedToOperate(myShop);
   const remainingTrialDays = trialDaysRemaining(myShop);
   const planAmount = Number(import.meta.env.VITE_PLATFORM_SUBSCRIPTION_AMOUNT);
-  const monthlyAmount = usesInfinitePayCheckout(myShop.id) && Number.isFinite(planAmount) && planAmount > 0
-    ? planAmount
-    : Number(myShop.subscriptionAmount ?? 99);
+  const monthlyAmount = monthlyPriceForShop(myShop, usesInfinitePayCheckout(myShop.id), planAmount);
   const monthlyPrice = monthlyAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   if (!partnerAccessAllowed) {
     return (
@@ -562,6 +562,9 @@ export default function PartnerArea() {
               Entre em contato com o suporte para reativar o pagamento mensal e liberar o acesso completo.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
+              {!isStaff && usesInfinitePayCheckout(myShop.id) && myShop.monthlyCheckout ? (
+                <MonthlyPayment shop={myShop} className="inline-block rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white" />
+              ) : (
               <button
                 type="button"
                 onClick={() => setCurrentView('shop-wallet')}
@@ -569,6 +572,7 @@ export default function PartnerArea() {
               >
                 {usesInfinitePayCheckout(myShop.id) ? 'Ir para Financeiro' : 'Ir para Saque'}
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => void handleLogout()}

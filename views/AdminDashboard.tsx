@@ -1,3 +1,4 @@
+import { monthlyCents, monthlyPriceForShop, validPlanUrl } from '../lib/monthlyBilling';
 import { infinitePayEnabled, usesInfinitePayCheckout } from '../lib/infinitepay';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -164,7 +165,11 @@ function formatCep(value: string): string {
 }
 
 /** Rascunho local da linha financeira (mensalidade / splits / ID Asaas) — persiste só com Salvar. */
+const standardAmount = Number(import.meta.env.VITE_PLATFORM_SUBSCRIPTION_AMOUNT);
+const initialPrice = infinitePayEnabled && monthlyCents(standardAmount) ? standardAmount : MP_PREAPPROVAL_PLAN_OPTIONS[0].amountHint;
+
 type ShopFinancialDraft = {
+  monthlyCheckout: string | null;
   subscriptionAmount: number;
   splitPercent: number;
   splitPercentSandbox: number;
@@ -174,7 +179,8 @@ type ShopFinancialDraft = {
 
 function shopToFinancialDraft(shop: Shop): ShopFinancialDraft {
   return {
-    subscriptionAmount: shop.subscriptionAmount ?? 99,
+    monthlyCheckout: shop.monthlyCheckout ?? null,
+    subscriptionAmount: monthlyPriceForShop(shop, usesInfinitePayCheckout(shop.id), standardAmount),
     splitPercent: shop.splitPercent ?? 95,
     splitPercentSandbox: shop.splitPercentSandbox ?? shop.splitPercent ?? 95,
     asaasPlatformSubscriptionId: shop.asaasPlatformSubscriptionId ?? '',
@@ -185,6 +191,7 @@ function shopToFinancialDraft(shop: Shop): ShopFinancialDraft {
 function financialDraftDirty(shop: Shop, draft: ShopFinancialDraft): boolean {
   const o = shopToFinancialDraft(shop);
   return (
+    draft.monthlyCheckout !== o.monthlyCheckout ||
     draft.subscriptionAmount !== o.subscriptionAmount ||
     draft.splitPercent !== o.splitPercent ||
     draft.splitPercentSandbox !== o.splitPercentSandbox ||
@@ -228,7 +235,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     password: '',
     postalCode: '',
     address: '',
-    subscriptionAmount: MP_PREAPPROVAL_PLAN_OPTIONS[0].amountHint,
+    subscriptionAmount: initialPrice,
     trialDays: 15 as 15 | 30,
     splitPercent: 95,
     splitPercentSandbox: 95,
@@ -327,7 +334,20 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     const orig = shopToFinancialDraft(shop);
     const body: Record<string, unknown> = {};
-    if (draft.subscriptionAmount !== orig.subscriptionAmount) body.subscriptionAmount = draft.subscriptionAmount;
+    if (usesInfinitePayCheckout(shop.id) && (draft.subscriptionAmount !== orig.subscriptionAmount || draft.monthlyCheckout !== orig.monthlyCheckout)) {
+      if (!monthlyCents(draft.subscriptionAmount)) {
+        return showAdminAlert('warning', 'Informe de R$ 1,00 a R$ 999.999,00 com até duas casas decimais.');
+      }
+      if (draft.monthlyCheckout !== null && draft.monthlyCheckout !== 'checkout' && !validPlanUrl(draft.monthlyCheckout)) {
+        return showAdminAlert('warning', 'Cole o link do plano da InfinitePay em Editar.');
+      }
+      const info = draft.monthlyCheckout === 'checkout'
+        ? 'Pagamento manual por ciclo. Se já existir uma recorrência na InfinitePay, encerre-a antes de cobrar novamente.'
+        : 'Confira o preço do plano na InfinitePay. O Smart Cria não altera recorrências existentes.';
+      if (!window.confirm(shop.name + ' · ' + draft.subscriptionAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '/mês\n' + info)) return;
+      body.monthlyCheckout = draft.monthlyCheckout;
+      body.subscriptionAmount = draft.subscriptionAmount;
+    } else if (draft.subscriptionAmount !== orig.subscriptionAmount) body.subscriptionAmount = draft.subscriptionAmount;
     if (draft.splitPercent !== orig.splitPercent) body.splitPercent = draft.splitPercent;
     if (draft.splitPercentSandbox !== orig.splitPercentSandbox) body.splitPercentSandbox = draft.splitPercentSandbox;
     const dTrim = draft.asaasPlatformSubscriptionId.trim();
@@ -378,6 +398,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
 
       const subAmt = Number(formData.subscriptionAmount);
+      if (infinitePayEnabled && !monthlyCents(subAmt)) {
+        showAdminAlert('warning', 'Informe uma mensalidade a partir de R$ 1,00 com até duas casas decimais.');
+        return;
+      }
       const sp = Math.min(100, Math.max(0, Math.floor(Number(formData.splitPercent))));
       const sps = Math.min(100, Math.max(0, Math.floor(Number(formData.splitPercentSandbox))));
       const phoneDigits = formData.phone.replace(/\D/g, '');
@@ -391,6 +415,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         type: formData.type,
         address: formData.address.trim() || undefined,
         postalCode: cepDigits.length === 8 ? cepDigits : undefined,
+        ...(infinitePayEnabled && subAmt !== initialPrice ? { monthlyCheckout: 'checkout' } : {}),
         subscriptionAmount: Number.isFinite(subAmt) && subAmt >= 0 ? subAmt : 99,
         trialDays: formData.trialDays,
         splitPercent: Number.isFinite(sp) ? sp : 95,
@@ -473,7 +498,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           password: '',
           postalCode: '',
           address: '',
-          subscriptionAmount: MP_PREAPPROVAL_PLAN_OPTIONS[0].amountHint,
+          subscriptionAmount: initialPrice,
           trialDays: 15 as 15 | 30,
           splitPercent: 95,
           splitPercentSandbox: 95,
@@ -962,15 +987,20 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <input
                         type="number"
                         min={0}
-                        step={1}
+                        step="0.01"
                         className="w-20 p-2 rounded-xl bg-gray-50 border border-gray-100 text-sm font-medium text-gray-900 focus:ring-2 focus:ring-indigo-600"
                         value={fd.subscriptionAmount}
                         onChange={(e) => {
                           const v = Number(e.target.value);
-                          if (!Number.isNaN(v) && v >= 0) patchFinancialDraft(shop, { subscriptionAmount: v });
+                          if (!Number.isNaN(v) && v >= 0) patchFinancialDraft(shop, {
+                            subscriptionAmount: v, monthlyCheckout: isInfinitePayShop ? fd.monthlyCheckout ?? 'checkout' : null,
+                          });
                         }}
                       />
                     </div>
+                    {isInfinitePayShop && <p className="mt-1 text-xs text-gray-500">
+                      {fd.monthlyCheckout === null ? 'Plano padrão' : fd.monthlyCheckout === 'checkout' ? 'Por ciclo' : 'Plano próprio'}
+                    </p>}
                   </td>
                   {!infinitePayEnabled && (isInfinitePayShop ? (
                     <td colSpan={5} className="px-8 py-6 text-sm text-gray-500">Recebimento direto na conta da loja</td>
@@ -1164,12 +1194,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <input
                     type="number"
                     min={0}
-                    step={1}
+                    step="0.01"
                     value={getFinancialDraft(selectedShop).subscriptionAmount}
                     onChange={(e) => {
                       const v = Number(e.target.value);
                       if (!Number.isNaN(v) && v >= 0) {
-                        patchFinancialDraft(selectedShop, { subscriptionAmount: v });
+                        patchFinancialDraft(selectedShop, {
+                          subscriptionAmount: v,
+                          monthlyCheckout: usesInfinitePayCheckout(selectedShop.id) ? getFinancialDraft(selectedShop).monthlyCheckout ?? 'checkout' : null,
+                        });
                       }
                     }}
                     className="w-full rounded-2xl border border-gray-200 bg-gray-50 p-3.5 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -1177,6 +1210,29 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
                 {usesInfinitePayCheckout(selectedShop.id) ? (
                   <div className="space-y-2">
+                    <label className="block text-sm font-semibold">Cobrança da mensalidade
+                      <select className="mt-1 w-full rounded-xl border p-3 bg-white text-gray-900"
+                        value={getFinancialDraft(selectedShop).monthlyCheckout === null ? 'default' : getFinancialDraft(selectedShop).monthlyCheckout === 'checkout' ? 'checkout' : 'plan'}
+                        onChange={e => {
+                          const mode = e.target.value;
+                          patchFinancialDraft(selectedShop, {
+                            monthlyCheckout: mode === 'default' ? null : mode === 'checkout' ? 'checkout' : '',
+                            ...(mode === 'default' ? { subscriptionAmount: standardAmount } : {}),
+                          });
+                        }}>
+                        <option value="default" disabled={!monthlyCents(standardAmount)}>Plano padrão</option>
+                        <option value="checkout">Pagamento manual por ciclo</option>
+                        <option value="plan">Plano recorrente próprio</option>
+                      </select>
+                    </label>
+                    {getFinancialDraft(selectedShop).monthlyCheckout === 'checkout' ?
+                      <p className="text-xs text-gray-500">O titular paga pelo Financeiro a cada ciclo. Encerre qualquer recorrência anterior na InfinitePay para evitar cobrança dupla.</p>
+                      : getFinancialDraft(selectedShop).monthlyCheckout !== null && <>
+                        <input aria-label="Link do plano InfinitePay" type="url" placeholder="https://invoice.infinitepay.io/plans/…"
+                          className="w-full rounded-xl border p-3 text-sm" value={getFinancialDraft(selectedShop).monthlyCheckout ?? ''}
+                          onChange={e => patchFinancialDraft(selectedShop, { monthlyCheckout: e.target.value.trim() })} />
+                        <p className="text-xs text-gray-500">Crie ou ajuste o plano na InfinitePay e confira o valor antes de salvar. O link não altera assinaturas em andamento.</p>
+                      </>}
                     <p className="text-sm text-gray-600">
                       {selectedShop.infinitePayPaidThrough
                         ? `Último ciclo confirmado até ${selectedShop.infinitePayPaidThrough.split('-').reverse().join('/')}.`
@@ -1554,13 +1610,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <input 
                       type="number" 
                       min={0}
-                      step={1}
+                      step="0.01"
                       placeholder="99" 
                       className="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-indigo-600"
                       value={formData.subscriptionAmount}
-                      onChange={e => setFormData({...formData, subscriptionAmount: Math.max(0, Number(e.target.value) || 99)})}
+                      onChange={e => setFormData({...formData, subscriptionAmount: Math.max(0, Number(e.target.value))})}
                     />
-                    <p className="text-xs text-gray-400 mt-1">Valor de referência na plataforma (podes ajustar depois na tabela).</p>
+                    <p className="text-xs text-gray-400 mt-1">{infinitePayEnabled ? 'Valores diferentes do padrão geram cobrança manual por ciclo.' : 'Valor de referência na plataforma.'}</p>
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-gray-400 uppercase ml-2">Teste grátis</label>

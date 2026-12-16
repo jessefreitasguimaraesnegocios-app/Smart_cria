@@ -103,6 +103,7 @@ export function mergePartnerShopScalarRow(prev: Shop, d: Record<string, unknown>
     theme: (d.theme as Shop['theme']) || prev.theme,
     subscriptionActive: d.subscription_active != null ? Boolean(d.subscription_active) : prev.subscriptionActive,
     subscriptionAmount: d.subscription_amount != null ? Number(d.subscription_amount) : prev.subscriptionAmount,
+    monthlyCheckout: typeof d.monthly_checkout === 'string' ? d.monthly_checkout : null,
     infinitePayPaidThrough: typeof d.infinitepay_paid_through === 'string' ? d.infinitepay_paid_through : null,
     billingStatus:
       d.billing_status != null
@@ -185,6 +186,7 @@ export function mapPartnerShopFromBundle(d: Record<string, unknown> & { services
     products,
     subscriptionActive: Boolean(d.subscription_active),
     subscriptionAmount: d.subscription_amount != null ? Number(d.subscription_amount) : 99,
+    monthlyCheckout: typeof d.monthly_checkout === 'string' ? d.monthly_checkout : null,
     infinitePayPaidThrough: typeof d.infinitepay_paid_through === 'string' ? d.infinitepay_paid_through : null,
     billingStatus:
       d.billing_status != null

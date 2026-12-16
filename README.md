@@ -5,7 +5,7 @@ Stack **React + Vite**, **Supabase** e **InfinitePay**, com Asaas durante a tran
 
 Para configurar uma loja na InfinitePay, veja o [guia de ativação](./docs/INFINITEPAY.md).
 
-A mensalidade da plataforma é de **R$ 169,99/mês**. Depois de conferir o recebimento na InfinitePay, o administrador [confirma o pagamento e registra a validade do ciclo](./docs/INFINITEPAY.md#mensalidade-do-smart-cria).
+O plano padrão custa **R$ 169,99/mês**. O administrador pode definir um valor por estabelecimento. Depois de conferir o recebimento na InfinitePay, o administrador [confirma o pagamento e registra a validade do ciclo](./docs/INFINITEPAY.md#mensalidade-do-smart-cria).
 
 > Quer entender o produto antes de mergulhar no técnico? Lê o **[SOBRE-O-APP.md](./SOBRE-O-APP.md)** (é rápido).
 

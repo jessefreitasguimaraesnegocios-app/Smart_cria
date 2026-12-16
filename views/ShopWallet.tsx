@@ -1,3 +1,4 @@
+import { MonthlyPayment } from './MonthlyPayment';
 import { getBrazilDateStringISO } from '../lib/brazilCalendarDate';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Shop } from '../types';
@@ -100,7 +101,8 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
   const [bankCode, setBankCode] = useState('001');
 
   const infinitePayEnabled = usesInfinitePayCheckout(shop.id);
-  const subscriptionHref = partnerSubscriptionCheckoutHref(shop, billingStatus);
+  const custom = infinitePayEnabled && Boolean(shop.monthlyCheckout);
+  const subscriptionHref = custom ? '' : partnerSubscriptionCheckoutHref(shop, billingStatus);
   const hasSubscriptionLink = subscriptionHref.length > 0;
 
   const paymentConfirmed = Boolean(
@@ -146,7 +148,7 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
         </span>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {hasSubscriptionLink ? (
+        {custom ? <MonthlyPayment shop={shop} className={subscribePrimaryClass} /> : hasSubscriptionLink ? (
           <a
             href={subscriptionHref}
             target="_blank"
@@ -168,7 +170,7 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
           </button>
         )}
       </div>
-      {!hasSubscriptionLink && (!infinitePayEnabled || billingStatus !== 'active') && (
+      {!custom && !hasSubscriptionLink && (!infinitePayEnabled || billingStatus !== 'active') && (
         <p className="mt-3 text-sm text-gray-500">
           O link da mensalidade ainda não está disponível. Fale com o administrador do Smart Cria.
         </p>

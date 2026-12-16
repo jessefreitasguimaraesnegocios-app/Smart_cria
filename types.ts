@@ -87,6 +87,7 @@ export interface Shop {
   /** Categorias da vitrine da loja (aba Loja no app cliente). */
   storeCategories?: StoreCategory[];
   subscriptionActive: boolean;
+  monthlyCheckout?: string | null;
   infinitePayPaidThrough?: string | null;
   subscriptionAmount?: number;
   /** Status de cobrança do estabelecimento (trialing, active, past_due, blocked, canceled). */

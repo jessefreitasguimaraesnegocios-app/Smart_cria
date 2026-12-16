@@ -2,6 +2,7 @@
 // Usa a chave da subconta (asaas_api_key) para balance / financialTransactions / transfers.
 // URL base da API Asaas alinha a `platform_runtime_settings.asaas_mode` (igual a `api/payments/create.ts`).
 
+import { monthlyCheckout } from '../../lib/server/monthlyCheckout';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   asaasRuntimeModeFromPlatformRow,
@@ -161,6 +162,8 @@ export default async function handler(
     headers?: Record<string, string | string[] | undefined>;
     query?: { limit?: string; offset?: string; startDate?: string; finishDate?: string; intent?: string };
     body?: {
+      intent?: string;
+      expectedCents?: number;
       value?: number;
       pixAddressKey?: string;
       pixAddressKeyType?: 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'EVP';
@@ -224,6 +227,16 @@ export default async function handler(
   const clientMeta = getClientMeta(req);
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+  if (req.method === 'POST' && req.body?.intent === 'monthly-checkout') {
+    if (partner.mode !== 'shop') return res.status(403).json({ error: 'Apenas o titular pode pagar a mensalidade.' });
+    try {
+      const url = await monthlyCheckout(supabase, shopId, userId, req.body.expectedCents);
+      return res.status(200).json({ url });
+    } catch {
+      return res.status(409).json({ error: 'Não foi possível abrir a cobrança. Atualize a página e confira o valor e o ciclo. Se houve reajuste, aguarde até 15 minutos.' });
+    }
+  }
 
   const { mode: runtimeMode, apiBaseUrl: asaasApiBaseRaw } = await resolvePartnerWalletAsaasRuntime(supabase, shopId);
   const baseUrl = asaasApiBaseRaw.startsWith('http') ? asaasApiBaseRaw : `https://${asaasApiBaseRaw}`;

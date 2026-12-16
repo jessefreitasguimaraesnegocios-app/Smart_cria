@@ -30,7 +30,7 @@ O webhook Asaas foi desativado. As reservas pendentes do Asaas foram canceladas 
 
 ## Mensalidade do Smart Cria
 
-A mensalidade é recebida pela conta InfinitePay da plataforma em **Planos e Recorrências**. Configure o [link do plano Smart Cria](https://invoice.infinitepay.io/plans/jesse-freitas-83o/H2fHLDUoce) em `VITE_PLATFORM_SUBSCRIPTION_CHECKOUT_URL` e o valor de **R$ 169,99/mês** em `VITE_PLATFORM_SUBSCRIPTION_AMOUNT=169.99`. Ao alterar o preço do plano, atualize essa variável no mesmo ambiente e publique novamente o frontend.
+O plano padrão continua na conta InfinitePay da plataforma em **Planos e Recorrências**. Configure o [link do plano Smart Cria](https://invoice.infinitepay.io/plans/jesse-freitas-83o/H2fHLDUoce) em `VITE_PLATFORM_SUBSCRIPTION_CHECKOUT_URL` e o valor de **R$ 169,99/mês** em `VITE_PLATFORM_SUBSCRIPTION_AMOUNT=169.99`. Ao alterar o preço do plano, atualize essa variável no mesmo ambiente e publique novamente o frontend.
 
 1. O parceiro abre **Financeiro → Assinatura da plataforma → Pagar pela InfinitePay**.
 2. Após o pagamento, o administrador confere o recebimento na conta InfinitePay da plataforma e identifica o estabelecimento correspondente.
@@ -41,3 +41,16 @@ A API pública do Checkout Integrado não envia os eventos desse plano recorrent
 Para uma loja com acesso liberado, o cartão mostra **Aguardando pagamento** até a primeira confirmação, **Ativa** e **Em dia** até o último dia do ciclo pago, inclusive, e **Pagamento em atraso** a partir do dia seguinte. O cálculo usa a data de São Paulo. Liberar o acesso pelo admin, por si só, não confirma a mensalidade. O fim do ciclo altera o aviso no cartão, enquanto o bloqueio de acesso segue os controles de assinatura existentes.
 
 [Documentação do Checkout Integrado](https://www.infinitepay.io/checkout-documentacao) · [Planos e Recorrências](https://ajuda.infinitepay.io/pt-BR/articles/9232324-como-automatizar-cobrancas-com-o-planos-e-recorrencias)
+
+
+### Preço por estabelecimento
+
+Antes de publicar, aplique a migração `20261216200000_shop_monthly_checkout.sql`, configure `INFINITEPAY_PLATFORM_API_KEY` no servidor da Vercel com a chave do Checkout Integrado da **plataforma**, publique a função Supabase `create-shop` e faça o deploy do aplicativo. Nunca coloque a chave em variáveis VITE. A migração mantém as lojas existentes no plano padrão, sem transformar valores antigos de referência em cobranças.
+
+Em **Admin → Lista de Parceiros**, altere o valor e clique em **Salvar** na linha da loja. Em **Editar**, escolha como receber.
+
+- **Plano padrão** usa o valor e o link globais. Selecionar essa opção restaura o preço padrão.
+- **Pagamento manual por ciclo** é a opção inicial ao alterar o preço padrão. O titular abre **Financeiro → Pagar mensalidade** para gerar um link de pagamento único. O servidor confere titular, preço e ciclo. O link continua válido por até 15 minutos, inclusive após um reajuste. Aguarde o prazo antes de emitir outro. Confira o recebimento e confirme o ciclo no Admin. A confirmação é manual, portanto oriente o titular a não pagar novamente enquanto aguarda.
+- **Plano recorrente próprio** usa o link individual de Planos e Recorrências. Crie ou ajuste a cobrança na InfinitePay e confira se o preço corresponde ao informado no Smart Cria. Alterar o link ou o preço no painel não cancela nem reajusta um contrato ativo. Verifique a recorrência anterior antes de trocar de modalidade para evitar cobranças em duplicidade.
+
+Referências da InfinitePay para [gerar links de pagamento](https://ajuda.infinitepay.io/pt-BR/articles/10766888-como-usar-o-checkout-integrado-da-infinitepay) e [editar recorrências](https://ajuda.infinitepay.io/pt-BR/articles/15552308-como-editar-cobrancas-recorrentes-em-planos-e-assinaturas).
