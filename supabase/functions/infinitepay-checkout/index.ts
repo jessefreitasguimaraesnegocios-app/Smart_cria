@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.100.1";
+import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2.100.1";
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -30,6 +30,19 @@ function reply(body: object, status = 200) {
   return new Response(JSON.stringify(body), { headers, status });
 }
 
+function contactText(value: unknown) {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
+}
+
+function contactPhone(value: unknown) {
+  const phone = contactText(value)?.replace(/[\s().-]/g, "");
+  if (!phone) return undefined;
+  if (/^\+[1-9]\d{7,14}$/.test(phone)) return phone;
+  if (/^[1-9]\d{9,10}$/.test(phone)) return `+55${phone}`;
+  if (/^55[1-9]\d{9,10}$/.test(phone)) return `+${phone}`;
+  return undefined;
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { headers });
   if (request.method !== "POST") return reply({ error: "Método inválido." }, 405);
@@ -38,14 +51,15 @@ Deno.serve(async (request) => {
     const body = await request.json();
     if (!body || typeof body !== "object") return reply({ error: "Dados inválidos." }, 400);
     const webhook = new URL(request.url).searchParams.get("webhook") === "1";
-    let userId: string | undefined;
+    let user: User | null = null;
     if (!webhook) {
       const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
       if (!token) return reply({ error: "Faça login novamente." }, 401);
       const { data, error } = await admin.auth.getUser(token);
-      userId = data.user?.id;
-      if (error || !userId) return reply({ error: "Faça login novamente." }, 401);
+      if (error || !data.user) return reply({ error: "Faça login novamente." }, 401);
+      user = data.user;
     }
+    const userId = user?.id;
 
     if (webhook || body.action === "confirm") {
       const id = body.order_nsu;
@@ -78,6 +92,7 @@ Deno.serve(async (request) => {
       return reply({ status: confirmed.data });
     }
 
+    if (!user) return reply({ error: "Faça login novamente." }, 401);
     const kind = body.recordType;
     const details = kind === "booking" ? body.booking : body.order;
     const shopId = details?.shopId;
@@ -119,11 +134,22 @@ Deno.serve(async (request) => {
 
     let invoiceUrl = checkout.checkout_url;
     if (!invoiceUrl) {
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("full_name, phone").eq("id", user.id).maybeSingle();
+      if (profileError) console.error("InfinitePay customer profile lookup failed", profileError.code);
+
+      const name = contactText(profile?.full_name) ?? contactText(user.user_metadata?.full_name) ??
+        contactText(user.user_metadata?.name);
+      const email = contactText(user.email);
+      const phone_number = contactPhone(profile?.phone) ?? contactPhone(user.phone);
+      const customer = name || email || phone_number ? { name, email, phone_number } : undefined;
+
       const result = await fetch(base + "/links", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
         body: JSON.stringify({
           handle: checkout.handle,
+          customer,
           order_nsu: checkout.id,
           items: [{ description: kind === "booking" ? "Agendamento Smart Cria" : "Pedido Smart Cria", quantity: 1, price: checkout.amount_cents }],
           redirect_url: publicUrl,

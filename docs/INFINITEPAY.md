@@ -2,6 +2,8 @@
 
 ## Recebimento das vendas
 
+Ao gerar um novo link de agendamento ou pedido, a função envia à InfinitePay o nome, o e-mail e o celular disponíveis na conta do cliente autenticado. O Checkout Integrado preenche esses campos na etapa **Contato**. O cliente confere os dados, completa os campos em branco e segue a verificação da InfinitePay. Links já emitidos conservam a configuração original.
+
 Cada estabelecimento habilita o Checkout Integrado na própria conta InfinitePay. A InfiniteTag identifica quem recebe e a chave dessa mesma conta permite gerar links com pagamento único e prazo de 10 minutos. O estabelecimento acompanha os recebimentos e realiza estornos no painel InfinitePay.
 
 1. Habilite `pg_cron` no projeto Supabase antes de aplicar a migration. O job `expire-infinitepay-checkouts` libera reservas e cancela pedidos pendentes depois do prazo do link, com dois minutos para a confirmação chegar.
