@@ -45,12 +45,13 @@ const Layout: React.FC<LayoutProps> = ({
     user && (user.role !== 'PENDING' || showClientShellDuringProfileLoad);
 
   const shopNavActive =
-    'bg-[color-mix(in_srgb,var(--shop-primary)_12%,white)] text-[var(--shop-primary)] font-semibold shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_24%,#141414)] dark:text-[color-mix(in_srgb,var(--shop-primary)_90%,white)] dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.5)]';
+    'bg-[color-mix(in_srgb,var(--shop-primary)_12%,white)] text-[var(--shop-primary)] font-semibold shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_24%,#141414)] dark:text-white dark:ring-1 dark:ring-inset dark:ring-white/25 dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.5)]';
   const shopMobileActive =
-    'rounded-xl bg-[color-mix(in_srgb,var(--shop-primary)_14%,white)] text-[var(--shop-primary)] shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_22%,#141414)] dark:text-[color-mix(in_srgb,var(--shop-primary)_90%,white)]';
+    'rounded-xl bg-[color-mix(in_srgb,var(--shop-primary)_14%,white)] text-[var(--shop-primary)] shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_22%,#141414)] dark:text-white dark:ring-1 dark:ring-inset dark:ring-white/25';
 
-  const navInactive =
-    'text-(--app-text-muted) hover:bg-(--app-nav-hover) transition-all duration-200 ease-out';
+  const shopInactiveText = 'text-(--app-text-muted) dark:text-white';
+  const inactiveText = user?.role === 'SHOP' || user?.role === 'STAFF' ? shopInactiveText : 'text-(--app-text-muted)';
+  const navInactive = `${inactiveText} hover:bg-(--app-nav-hover) transition-all duration-200 ease-out`;
   const navActiveIndigo =
     'bg-indigo-50 font-semibold text-indigo-600 shadow-sm dark:bg-indigo-500/14 dark:text-indigo-300';
 
@@ -376,7 +377,7 @@ const Layout: React.FC<LayoutProps> = ({
               <button
                 onClick={() => onNavigate('shop-dashboard')}
                 className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${
-                  currentView === 'shop-dashboard' ? shopMobileActive : 'text-(--app-text-muted)'
+                  currentView === 'shop-dashboard' ? shopMobileActive : shopInactiveText
                 }`}
               >
                 <i className={`fas ${user.role === 'STAFF' ? 'fa-user-tie' : 'fa-store'} text-xl`}></i>
@@ -385,7 +386,7 @@ const Layout: React.FC<LayoutProps> = ({
               <button
                 onClick={() => onNavigate('shop-agenda')}
                 className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${
-                  currentView === 'shop-agenda' ? shopMobileActive : 'text-(--app-text-muted)'
+                  currentView === 'shop-agenda' ? shopMobileActive : shopInactiveText
                 }`}
               >
                 <i className="fas fa-calendar-alt text-xl"></i>
@@ -394,7 +395,7 @@ const Layout: React.FC<LayoutProps> = ({
               <button
                 onClick={() => onNavigate('shop-wallet')}
                 className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${
-                  currentView === 'shop-wallet' ? shopMobileActive : 'text-(--app-text-muted)'
+                  currentView === 'shop-wallet' ? shopMobileActive : shopInactiveText
                 }`}
               >
                 <i className="fas fa-wallet text-xl"></i>
@@ -403,7 +404,7 @@ const Layout: React.FC<LayoutProps> = ({
               <button
                 onClick={() => onNavigate('shop-orders')}
                 className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${
-                  currentView === 'shop-orders' ? shopMobileActive : 'text-(--app-text-muted)'
+                  currentView === 'shop-orders' ? shopMobileActive : shopInactiveText
                 }`}
               >
                 <i className="fas fa-shopping-bag text-xl"></i>
@@ -413,7 +414,7 @@ const Layout: React.FC<LayoutProps> = ({
                 <button
                   onClick={() => onNavigate('shop-customization')}
                   className={`flex flex-col items-center rounded-xl p-2 transition-colors duration-200 ${
-                    currentView === 'shop-customization' ? shopMobileActive : 'text-(--app-text-muted)'
+                    currentView === 'shop-customization' ? shopMobileActive : shopInactiveText
                   }`}
                 >
                   <i className="fas fa-cog text-xl"></i>
