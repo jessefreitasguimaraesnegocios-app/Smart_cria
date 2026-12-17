@@ -1,3 +1,5 @@
+import { ConfirmEmployeeRemoval, TagField } from './TeamFields';
+import { cleanInfiniteTag, validInfiniteTag } from '../lib/teamPayments';
 
 import React, { useState, useRef, useEffect } from 'react';
 import type { Shop, Product, Service, Professional, ShopType } from '../types';
@@ -205,7 +207,7 @@ function dedupeServices(services: Service[]): Service[] {
 function dedupeProfessionals(pros: Professional[]): Professional[] {
   const seen = new Set<string>();
   return pros.filter((p) => {
-    const k = `${(p.name || '').trim()}|${(p.specialty || '').trim()}`;
+    const k = p.id;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -224,7 +226,7 @@ function dedupeProducts(products: Product[]): Product[] {
 
 interface ShopCustomizationProps {
   shop: Shop;
-  onSave: (shop: Shop) => void | Promise<void>;
+  onSave: (shop: Shop, removals: Record<string, string>) => void | Promise<void>;
   /** Após criar login de funcionário, recarrega profissionais (ex.: user_id). */
   onStaffAccessCreated?: () => void;
 }
@@ -581,8 +583,26 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
     setFormData({ ...formData, professionals: [...formData.professionals, newPro] });
   };
 
-  const removeProfessional = (id: string) => {
-    setFormData({ ...formData, professionals: formData.professionals.filter(p => p.id !== id) });
+  const [removing, setRemoving] = useState<Professional | null>(null);
+  const [removals, setRemovals] = useState<Record<string, string>>({});
+
+  const saveChanges = async (next: Shop) => {
+    if (useInfinitePay) {
+      const destinations = [
+        { label: 'Lojinha', next: next.storeInfiniteTag, old: shop.storeInfiniteTag },
+        ...next.professionals.map(p => ({
+          label: p.name, next: p.infiniteTag, old: shop.professionals.find(old => old.id === p.id)?.infiniteTag,
+        })),
+      ];
+      const changes = destinations.filter(d => cleanInfiniteTag(d.next) !== cleanInfiniteTag(d.old));
+      const invalid = changes.find(d => !validInfiniteTag(d.next));
+      if (invalid) return alert('Confira a InfiniteTag de ' + invalid.label + '.');
+      if (changes.length) {
+        const summary = changes.map(d => d.label + ' → ' + (d.next ? '$' + cleanInfiniteTag(d.next) : 'Conta padrão da loja'));
+        if (!window.confirm('Confira quem receberá os novos pagamentos. A titularidade não é verificada pelo Smart Cria.\n\n' + summary.join('\n'))) return;
+      }
+    }
+    await onSave(next, removals);
   };
 
   const updateProfessional = (id: string, updates: Partial<Professional>) => {
@@ -597,6 +617,11 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
       className="max-w-4xl mx-auto space-y-8 animate-fade-in pb-24"
       style={shopPrimaryStyleVars(formData.primaryColor ?? shop.primaryColor)}
     >
+      {removing && <ConfirmEmployeeRemoval name={removing.name} cancel={() => setRemoving(null)} confirm={() => {
+        if (isUuid(removing.id)) setRemovals(prev => ({ ...prev, [removing.id]: removing.name }));
+        setFormData(prev => ({ ...prev, professionals: prev.professionals.filter(p => p.id !== removing.id) }));
+        setRemoving(null);
+      }} />}
       {/* Hidden File Input */}
       <input 
         type="file" 
@@ -606,12 +631,12 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
         className="hidden" 
       />
 
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <header className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <h2 className="text-3xl font-display font-bold text-gray-900">Configurações da Loja</h2>
           <p className="text-gray-500">Gerencie sua vitrine, serviços e estoque.</p>
         </div>
-        <div className="flex gap-2 p-1 bg-white rounded-2xl border border-gray-100 overflow-x-auto no-scrollbar max-w-full">
+        <div className="flex flex-wrap gap-1 p-1 bg-white rounded-2xl border border-gray-100 max-w-full">
           <button 
             onClick={() => setActiveSection('GENERAL')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${activeSection === 'GENERAL' ? 'bg-(--shop-primary) text-white shadow-sm' : 'text-gray-400 hover:bg-gray-50'}`}
@@ -724,7 +749,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
               </div>
             </div>
             <button 
-              onClick={async () => { setIsSaving(true); try { await onSave(formData); } finally { setIsSaving(false); } }}
+              onClick={async () => { setIsSaving(true); try { await saveChanges(formData); } finally { setIsSaving(false); } }}
               disabled={isSaving}
               className="w-full bg-(--shop-primary) text-white py-4 rounded-2xl font-bold shadow-lg hover:brightness-95 transition-all disabled:opacity-70"
             >
@@ -919,7 +944,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                           })),
                         }
                       : formData;
-                    await onSave(dataToSave);
+                    await saveChanges(dataToSave);
                   } finally {
                     setIsSaving(false);
                   }
@@ -933,7 +958,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
         </div>
       ) : activeSection === 'PROFESSIONALS' ? (
         <div className="bg-white p-6 md:p-8 rounded-4xl border border-gray-100 shadow-sm animate-fade-in">
-          <div className="flex justify-between items-center mb-8">
+          <div className="flex flex-wrap gap-3 justify-between items-center mb-5">
             <h3 className="text-xl font-bold text-gray-900">Gerenciar Equipe</h3>
             <button 
               onClick={addProfessional}
@@ -943,19 +968,25 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {Object.keys(removals).length > 0 && <div className="mb-4 space-y-2">
+            {Object.entries(removals).map(([id, name]) => (
+              <div key={id} className="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                <span>{name} será excluído ao salvar.</span>
+                <button type="button" disabled={isSaving} className="font-bold" onClick={() => {
+                  const original = shop.professionals.find(p => p.id === id);
+                  if (!original) return;
+                  setFormData(prev => ({ ...prev, professionals: [...prev.professionals, original] }));
+                  setRemovals(prev => { const copy = { ...prev }; delete copy[id]; return copy; });
+                }}>Desfazer</button>
+              </div>
+            ))}
+          </div>}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-4">
             {formData.professionals.map(pro => (
-              <div key={pro.id} className="p-6 rounded-2xl bg-gray-50 border border-gray-100 flex gap-4 group relative">
-                <button 
-                  onClick={() => removeProfessional(pro.id)}
-                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white text-red-500 shadow-sm opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center hover:bg-red-500 hover:text-white"
-                >
-                  <i className="fas fa-times text-[10px]"></i>
-                </button>
-                
-                <div className="shrink-0">
+              <div key={pro.id} className="min-w-0 p-4 rounded-2xl bg-gray-50 border border-gray-100 flex flex-col gap-4 relative">
+                <div className="flex items-center gap-3">
                    <div 
-                    className="w-20 h-20 rounded-2xl overflow-hidden bg-gray-200 border-2 border-white shadow-sm relative group cursor-pointer"
+                    className="w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-gray-200 border-2 border-white shadow-sm relative group cursor-pointer"
                     onClick={() => triggerUpload('PRO', pro.id)}
                    >
                       <img src={pro.avatar} className="w-full h-full object-cover group-hover:opacity-75 transition-all" alt={pro.name} />
@@ -963,12 +994,16 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                         <i className="fas fa-camera text-white text-xs drop-shadow-md"></i>
                       </div>
                    </div>
-                   <p className="mt-2 text-[8px] text-center font-bold text-gray-400 uppercase">Alterar Foto</p>
+                   <button type="button" className="text-xs font-semibold" onClick={() => triggerUpload('PRO', pro.id)}>Alterar foto</button>
+                   <button type="button" disabled={isSaving} className="ml-auto text-red-600 text-xs font-semibold p-2"
+                     onClick={() => setRemoving(shop.professionals.find(p => p.id === pro.id) ?? { ...pro, name: pro.name.trim() || 'Novo Membro' })}>
+                     <i className="fas fa-trash mr-1" /> Excluir
+                   </button>
                 </div>
 
-                <div className="flex-1 space-y-2">
+                <div className="min-w-0 space-y-3">
                    <div>
-                    <label className="block text-[8px] text-gray-400 font-bold uppercase mb-0.5 tracking-widest">Nome Completo</label>
+                    <label className="block text-[10px] text-gray-500 font-bold uppercase mb-0.5 tracking-widest">Nome Completo</label>
                     <input 
                       type="text" 
                       value={pro.name} 
@@ -977,7 +1012,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                     />
                    </div>
                    <div>
-                    <label className="block text-[8px] text-gray-400 font-bold uppercase mb-0.5 tracking-widest">Especialidade / Cargo</label>
+                    <label className="block text-[10px] text-gray-500 font-bold uppercase mb-0.5 tracking-widest">Especialidade / Cargo</label>
                     <input 
                       type="text" 
                       value={pro.specialty} 
@@ -986,7 +1021,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                     />
                    </div>
                    <div>
-                    <label className="block text-[8px] text-gray-400 font-bold uppercase mb-0.5 tracking-widest">
+                    <label className="block text-[10px] text-gray-500 font-bold uppercase mb-0.5 tracking-widest">
                       Cobrança dos serviços na agenda
                     </label>
                     <select
@@ -1035,7 +1070,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                     )}
                    </div>
                    <div>
-                     <label className="block text-[8px] text-gray-400 font-bold uppercase mb-0.5 tracking-widest">
+                     <label className="block text-[10px] text-gray-500 font-bold uppercase mb-0.5 tracking-widest">
                        WhatsApp
                      </label>
                      <div className="flex gap-2 items-stretch">
@@ -1071,7 +1106,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                      </div>
                    </div>
                    <div>
-                    <label className="block text-[8px] text-gray-400 font-bold uppercase mb-0.5 tracking-widest">CPF/CNPJ</label>
+                    <label className="block text-[10px] text-gray-500 font-bold uppercase mb-0.5 tracking-widest">CPF/CNPJ</label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1084,6 +1119,8 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                       className="w-full bg-white px-3 py-1.5 rounded-lg text-xs border border-gray-100 focus:ring-2 focus:ring-(--shop-primary) outline-none"
                     />
                    </div>
+                   {useInfinitePay && <TagField name={pro.name} value={pro.infiniteTag}
+                     change={infiniteTag => updateProfessional(pro.id, { infiniteTag })} />}
                    {!useInfinitePay && (
                      <p className="text-[10px] text-gray-500">
                        {pro.asaasWalletId ? `Carteira vinculada: ${pro.asaasWalletId}` : 'Carteira Asaas ainda não vinculada.'}
@@ -1215,7 +1252,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
 
           <div className="mt-8 pt-8 border-t border-gray-50">
              <button
-                onClick={async () => { setIsSaving(true); try { await onSave(formData); } finally { setIsSaving(false); } }}
+                onClick={async () => { setIsSaving(true); try { await saveChanges(formData); } finally { setIsSaving(false); } }}
                 disabled={isSaving}
                 className="w-full bg-(--shop-primary) text-white py-4 rounded-2xl font-bold shadow-lg hover:brightness-95 transition-all disabled:opacity-70"
               >
@@ -1238,6 +1275,8 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                 </button>
               </div>
             </div>
+            {useInfinitePay && <TagField value={formData.storeInfiniteTag}
+              change={storeInfiniteTag => setFormData(prev => ({ ...prev, storeInfiniteTag }))} />}
             <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 flex flex-col md:flex-row gap-3 md:items-end">
               <div className="flex-1 min-w-0">
                 <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1 tracking-widest">
@@ -1484,7 +1523,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                           })),
                         }
                       : formData;
-                    await onSave(dataToSave);
+                    await saveChanges(dataToSave);
                   } finally {
                     setIsSaving(false);
                   }

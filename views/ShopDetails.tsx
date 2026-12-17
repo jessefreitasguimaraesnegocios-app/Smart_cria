@@ -1208,13 +1208,13 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
                             />
                           </div>
                           <p className="text-[9px] text-gray-400 mt-2 italic">
-                            {infinitePayEnabled ? 'A gorjeta é recebida pelo estabelecimento.' : 'A gorjeta vai 100% para o profissional escolhido.'}
+                            {infinitePayEnabled ? 'A gorjeta vai para a mesma conta que recebe o serviço.' : 'A gorjeta vai 100% para o profissional escolhido.'}
                           </p>
                         </div>
                       </div>
 
                       {/* Dados para cobrança: escondido se perfil completo */}
-                      {infinitePayEnabled ? null : isProfileComplete ? (
+                      {infinitePayEnabled ? <p className="text-xs leading-relaxed text-gray-600 dark:text-gray-300">Confira o destinatário e pague apenas uma vez. Se a reserva expirar, volte ao Smart Cria antes de pagar.</p> : isProfileComplete ? (
                         <div className="bg-[#f5fff9] dark:bg-[#f3fff8] p-6 rounded-3xl border border-emerald-500 shadow-sm">
                           <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-widest mb-2">Pagamento com os dados do seu perfil</h4>
                           <p className="text-sm font-semibold text-black">
@@ -1503,7 +1503,7 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
 
             {cart.length > 0 && (
               <div className="space-y-6 border-t border-gray-100 bg-zinc-50/90 p-6 dark:border-zinc-800 dark:bg-zinc-900/80">
-                {infinitePayEnabled ? null : isProfileComplete ? (
+                {infinitePayEnabled ? <p className="text-xs leading-relaxed text-gray-600 dark:text-gray-300">Confira o destinatário e pague apenas uma vez. Se a reserva expirar, volte ao Smart Cria antes de pagar.</p> : isProfileComplete ? (
                   <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/50">
                     <p className="flex items-center gap-2 text-sm font-medium text-emerald-900 dark:text-emerald-100">
                       <i className="fas fa-check-circle text-emerald-600 dark:text-emerald-400" aria-hidden />

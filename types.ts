@@ -46,6 +46,7 @@ export interface Professional {
    * Quando definido (inteiro entre 50 e 90), na agenda o cliente paga esse % do preço de tabela do serviço.
    * `null` / omitido = preço integral.
    */
+  infiniteTag?: string | null;
   juniorPricePercent?: number | null;
 }
 
@@ -87,6 +88,7 @@ export interface Shop {
   /** Categorias da vitrine da loja (aba Loja no app cliente). */
   storeCategories?: StoreCategory[];
   subscriptionActive: boolean;
+  storeInfiniteTag?: string | null;
   monthlyCheckout?: string | null;
   infinitePayPaidThrough?: string | null;
   subscriptionAmount?: number;

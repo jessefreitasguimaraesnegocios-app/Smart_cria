@@ -42,7 +42,7 @@ export function mapPartnerProfessionalsFromRows(
   rawProfessionals: Record<string, unknown>[],
   shopSplit: number
 ): Professional[] {
-  return dedupeByKey(rawProfessionals, (p) => `${String(p.name || '').trim()}|${String(p.specialty || '').trim()}`).map(
+  return dedupeByKey(rawProfessionals, (p) => String(p.id)).map(
     (p) => ({
       id: String(p.id),
       name: String(p.name),
@@ -58,6 +58,7 @@ export function mapPartnerProfessionalsFromRows(
       splitPercent: normalizeSplitPercent(p.split_percent, shopSplit),
       splitPercentSandbox: p.split_percent_sandbox != null ? Number(p.split_percent_sandbox) : null,
       authUserId: (p.user_id as string | null | undefined) ?? null,
+      infiniteTag: typeof p.infinite_tag === 'string' ? p.infinite_tag : null,
       juniorPricePercent: juniorPricePercentFromDb(p.junior_price_percent),
     })
   );
@@ -103,6 +104,7 @@ export function mergePartnerShopScalarRow(prev: Shop, d: Record<string, unknown>
     theme: (d.theme as Shop['theme']) || prev.theme,
     subscriptionActive: d.subscription_active != null ? Boolean(d.subscription_active) : prev.subscriptionActive,
     subscriptionAmount: d.subscription_amount != null ? Number(d.subscription_amount) : prev.subscriptionAmount,
+    storeInfiniteTag: typeof d.store_infinite_tag === 'string' ? d.store_infinite_tag : null,
     monthlyCheckout: typeof d.monthly_checkout === 'string' ? d.monthly_checkout : null,
     infinitePayPaidThrough: typeof d.infinitepay_paid_through === 'string' ? d.infinitepay_paid_through : null,
     billingStatus:
@@ -186,6 +188,7 @@ export function mapPartnerShopFromBundle(d: Record<string, unknown> & { services
     products,
     subscriptionActive: Boolean(d.subscription_active),
     subscriptionAmount: d.subscription_amount != null ? Number(d.subscription_amount) : 99,
+    storeInfiniteTag: typeof d.store_infinite_tag === 'string' ? d.store_infinite_tag : null,
     monthlyCheckout: typeof d.monthly_checkout === 'string' ? d.monthly_checkout : null,
     infinitePayPaidThrough: typeof d.infinitepay_paid_through === 'string' ? d.infinitepay_paid_through : null,
     billingStatus:

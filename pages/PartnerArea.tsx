@@ -303,7 +303,7 @@ export default function PartnerArea() {
 
   const markAllAsRead = () => setNotifications(prev => prev.map(n => ({ ...n, read: true })));
 
-  const updateShop = async (updated: Shop) => {
+  const updateShop = async (updated: Shop, removals: Record<string, string>) => {
     if (!myShop?.id || !isShopOwner) return;
     const shopId = myShop.id;
 
@@ -319,6 +319,8 @@ export default function PartnerArea() {
         theme: updated.theme ?? 'MODERN',
         ...(!usesInfinitePayCheckout(shopId) && { pass_fees_to_customer: updated.passFeesToCustomer === true }),
         store_categories: updated.storeCategories ?? null,
+        ...(usesInfinitePayCheckout(shopId) && updated.storeInfiniteTag !== myShop.storeInfiniteTag
+          ? { store_infinite_tag: updated.storeInfiniteTag || null } : {}),
       })
       .eq('id', shopId);
 
@@ -327,11 +329,9 @@ export default function PartnerArea() {
     const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
     const { data: oldServices } = await supabase.from('services').select('id').eq('shop_id', shopId);
-    const { data: oldProfessionals } = await supabase.from('professionals').select('id').eq('shop_id', shopId);
     const { data: oldProducts } = await supabase.from('products').select('id').eq('shop_id', shopId);
 
     const keepServiceIds = (updated.services || []).filter((s) => isUuid(s.id)).map((s) => s.id);
-    const keepProIds = (updated.professionals || []).filter((p) => isUuid(p.id)).map((p) => p.id);
     const keepProductIds = (updated.products || []).filter((p) => isUuid(p.id)).map((p) => p.id);
 
     for (const s of updated.services || []) {
@@ -373,6 +373,8 @@ export default function PartnerArea() {
           cpf_cnpj: p.cpfCnpj?.replace(/\D/g, '') || null,
           birth_date: p.birthDate?.trim() || null,
           junior_price_percent: juniorPct,
+          ...(usesInfinitePayCheckout(shopId) && p.infiniteTag !== myShop.professionals.find(old => old.id === p.id)?.infiniteTag
+            ? { infinite_tag: p.infiniteTag || null } : {}),
         };
         if (p.splitPercent !== undefined) {
           proPatch.split_percent = clampSplit(Number(p.splitPercent));
@@ -400,6 +402,7 @@ export default function PartnerArea() {
           split_percent_sandbox:
             p.splitPercentSandbox != null ? clampSplit(Number(p.splitPercentSandbox)) : null,
           junior_price_percent: juniorPctInsert,
+          ...(usesInfinitePayCheckout(shopId) && p.infiniteTag ? { infinite_tag: p.infiniteTag } : {}),
         });
         if (e) throw new Error(`Equipe: ${e.message}`);
       }
@@ -439,15 +442,14 @@ export default function PartnerArea() {
     }
 
     const toDeleteServiceIds = (oldServices || []).map((r) => r.id).filter((id) => !keepServiceIds.includes(id));
-    const toDeleteProIds = (oldProfessionals || []).map((r) => r.id).filter((id) => !keepProIds.includes(id));
     const toDeleteProductIds = (oldProducts || []).map((r) => r.id).filter((id) => !keepProductIds.includes(id));
     for (const id of toDeleteServiceIds) {
       const { error: e } = await supabase.from('services').delete().match({ id, shop_id: shopId });
       if (e) throw new Error(`Excluir serviço: ${e.message}`);
     }
-    for (const id of toDeleteProIds) {
-      const { error: e } = await supabase.from('professionals').delete().match({ id, shop_id: shopId });
-      if (e) throw new Error(`Excluir equipe: ${e.message}`);
+    if (Object.keys(removals).length) {
+      const { error } = await supabase.rpc('remove_confirmed_professionals', { p_shop: shopId, p_names: removals });
+      if (error) throw new Error('Falha ao excluir da equipe: ' + error.message);
     }
     for (const id of toDeleteProductIds) {
       const { error: e } = await supabase.from('products').delete().match({ id, shop_id: shopId });

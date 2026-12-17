@@ -17,6 +17,7 @@ const admin = createClient(projectUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
 interface Checkout {
   id: string;
   shop_id: string;
+  client_id: string;
   handle: string;
   status: string;
   expires_at: string;
@@ -117,9 +118,9 @@ Deno.serve(async (request) => {
     const { data: merchant, error: merchantError } = await admin.from("infinitepay_merchants")
       .select("handle, secret_name").eq("shop_id", shopId).maybeSingle();
     if (merchantError) throw merchantError;
-    const apiKey = merchant && Deno.env.get(merchant.secret_name);
+    const shopKey = merchant && Deno.env.get(merchant.secret_name);
     const publicUrl = Deno.env.get("INFINITEPAY_RETURN_URL");
-    if (!apiKey || !publicUrl) return reply({ error: "O checkout InfinitePay ainda não está disponível para esta loja." }, 503);
+    if (!publicUrl || (merchant && !shopKey)) return reply({ error: "O checkout InfinitePay ainda não está disponível para esta loja." }, 503);
 
     const { data: checkout, error: reserveError } = await admin.rpc("reserve_infinitepay_checkout", {
       p_user: userId, p_key: key, p_shop: shopId, p_kind: kind, p_details: details, p_tip_cents: Math.round(tip * 100),
@@ -129,9 +130,11 @@ Deno.serve(async (request) => {
       if (reserveError.code?.startsWith("22") || reserveError.code === "23502") return reply({ error: "Dados da compra inválidos." }, 400);
       throw reserveError;
     }
-    if (!checkout || checkout.shop_id !== shopId || checkout.handle !== merchant.handle || checkout.status !== "pending" ||
+    if (!checkout || checkout.shop_id !== shopId || checkout.client_id !== userId || checkout.status !== "pending" ||
         Date.parse(checkout.expires_at) <= Date.now()) return reply({ error: "Reabra o checkout para criar uma nova cobrança." }, 409);
 
+    // The reservation fixes the receiver. A shop key would override a different InfiniteTag.
+    const apiKey = checkout.handle === merchant?.handle ? shopKey : undefined;
     let invoiceUrl = checkout.checkout_url;
     if (!invoiceUrl) {
       const { data: profile, error: profileError } = await admin.from("profiles")
@@ -146,7 +149,7 @@ Deno.serve(async (request) => {
 
       const result = await fetch(base + "/links", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
+        headers: { "Content-Type": "application/json", ...(apiKey ? { "X-Api-Key": apiKey } : {}) },
         body: JSON.stringify({
           handle: checkout.handle,
           customer,
@@ -154,11 +157,11 @@ Deno.serve(async (request) => {
           items: [{ description: kind === "booking" ? "Agendamento Smart Cria" : "Pedido Smart Cria", quantity: 1, price: checkout.amount_cents }],
           redirect_url: publicUrl,
           webhook_url: projectUrl.replace(/\/$/, "") + "/functions/v1/infinitepay-checkout?webhook=1",
-          options: {
+          options: apiKey ? {
             require_delivery_address: false,
             single_payment: true,
             valid_until: new Date(checkout.expires_at).toISOString(),
-          },
+          } : undefined,
         }),
         signal: AbortSignal.timeout(8000),
       });
