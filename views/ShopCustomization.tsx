@@ -338,6 +338,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadTarget, setUploadTarget] = useState<{ type: 'SHOP_PROFILE' | 'SHOP_BANNER' | 'PRO' | 'PRODUCT', id?: string } | null>(null);
+  const [customServiceName, setCustomServiceName] = useState('');
   const [pendingServiceType, setPendingServiceType] = useState<string>('');
   const [productCatalog, setProductCatalog] = useState<ProductCatalogCategoryRow[]>([]);
   const [pendingCatalogItemId, setPendingCatalogItemId] = useState<string>('');
@@ -513,18 +514,24 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
     setFormData({ ...formData, services: formData.services.filter(s => s.id !== id) });
   };
 
-  const addServiceFromStandard = () => {
-    if (!pendingServiceType) return;
+  const serviceName = pendingServiceType || customServiceName.trim().replace(/\s+/g, ' ');
+  const duplicateService = formData.services.some(
+    s => normalizeServiceTypeName(s.name) === normalizeServiceTypeName(serviceName)
+  );
+
+  const addService = () => {
+    if (!serviceName || duplicateService || isSaving) return;
     const presetList = presetServicesWithDescription(formData.type);
     const typePreset = presetList?.find((s) => s.name === pendingServiceType);
     const newService: Service = {
       id: Math.random().toString(36).substr(2, 9),
-      name: pendingServiceType,
+      name: matchStandardServiceName(serviceName, formData.type) ?? serviceName,
       description: typePreset?.description ?? '',
       price: 0,
       duration: 30,
     };
     setFormData({ ...formData, services: [...formData.services, newService] });
+    setCustomServiceName('');
     setPendingServiceType('');
   };
 
@@ -804,28 +811,42 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                     : 'Lista pensada para barbearia: cortes, barba, pezinho e pintura.'}
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2 sm:items-stretch w-full sm:w-auto">
+            <form
+              className="grid gap-2 w-full sm:max-w-sm shrink-0 sm:w-1/2"
+              onSubmit={e => { e.preventDefault(); addService(); }}
+            >
               <select
+                aria-label="Tipo de serviço para adicionar"
                 value={pendingServiceType}
-                onChange={(e) => setPendingServiceType(e.target.value)}
-                className="flex-1 min-w-0 sm:min-w-[220px] bg-[color-mix(in_srgb,var(--shop-primary)_10%,white)] text-gray-900 px-4 py-2.5 rounded-xl text-sm font-semibold border border-[color-mix(in_srgb,var(--shop-primary)_22%,white)] focus:ring-2 focus:ring-(--shop-primary) focus:border-transparent outline-none dark:bg-[color-mix(in_srgb,var(--shop-primary)_30%,#0a0a0a)] dark:text-zinc-50 dark:border-[color-mix(in_srgb,var(--shop-primary)_48%,#27272a)] dark:scheme-dark"
+                onChange={e => setPendingServiceType(e.target.value)}
+                className="w-full min-w-0 bg-gray-50 text-gray-900 px-3 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 focus:ring-2 focus:ring-(--shop-primary) dark:scheme-dark"
               >
-                <option value="">Escolha o tipo de serviço</option>
-                {standardTypesNotInShop.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
+                <option value="">+ Novo serviço</option>
+                {standardTypesNotInShop.map(opt => (
+                  <option key={opt} value={opt}>{opt}</option>
                 ))}
               </select>
+              {!pendingServiceType && (
+                <label className="text-xs font-semibold text-gray-600 dark:text-zinc-300">
+                  Nome do serviço
+                  <input
+                    value={customServiceName}
+                    onChange={e => setCustomServiceName(e.target.value)}
+                    placeholder="Digite o nome do serviço"
+                    aria-invalid={duplicateService}
+                    className="mt-1 w-full min-w-0 bg-white px-3 py-2.5 rounded-xl text-sm border border-gray-200 text-gray-900 focus:ring-2 focus:ring-(--shop-primary)"
+                  />
+                </label>
+              )}
+              {duplicateService && <p role="alert" className="text-xs text-red-600 dark:text-red-400">Já existe um serviço com esse nome.</p>}
               <button
-                type="button"
-                onClick={addServiceFromStandard}
-                disabled={!pendingServiceType}
-                className="text-sm bg-(--shop-primary) text-white px-4 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:brightness-95 disabled:opacity-50 disabled:pointer-events-none shrink-0"
+                type="submit"
+                disabled={!serviceName || duplicateService || isSaving}
+                className="text-sm bg-(--shop-primary) text-white px-4 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:brightness-95 disabled:opacity-50 disabled:pointer-events-none"
               >
                 <i className="fas fa-plus text-xs"></i> Adicionar
               </button>
-            </div>
+            </form>
           </div>
 
           {(() => {
