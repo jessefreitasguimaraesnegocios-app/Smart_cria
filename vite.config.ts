@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => {
         react(),
         VitePWA({
           registerType: 'autoUpdate',
-          includeAssets: ['favicon.svg', 'apple-touch-icon.svg'],
+          includeAssets: ['favicon.ico', 'smart-cria-32.png', 'smart-cria-180.png'],
           manifest: {
             id: '/',
             name: 'Smart Cria',
@@ -41,15 +41,15 @@ export default defineConfig(({ mode }) => {
             lang: 'pt-BR',
             icons: [
               {
-                src: '/pwa-192x192.svg',
+                src: '/smart-cria-192.png',
                 sizes: '192x192',
-                type: 'image/svg+xml',
+                type: 'image/png',
                 purpose: 'any maskable',
               },
               {
-                src: '/pwa-512x512.svg',
+                src: '/smart-cria-512.png',
                 sizes: '512x512',
-                type: 'image/svg+xml',
+                type: 'image/png',
                 purpose: 'any maskable',
               },
             ],
