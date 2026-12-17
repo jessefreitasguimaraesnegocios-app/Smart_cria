@@ -45,9 +45,9 @@ const Layout: React.FC<LayoutProps> = ({
     user && (user.role !== 'PENDING' || showClientShellDuringProfileLoad);
 
   const shopNavActive =
-    'bg-[color-mix(in_srgb,var(--shop-primary)_12%,white)] text-[var(--shop-primary)] font-semibold shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_24%,#141414)] dark:text-[color-mix(in_srgb,var(--shop-primary)_90%,white)] dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.5)]';
+    'bg-[color-mix(in_srgb,var(--shop-primary)_12%,white)] text-[var(--shop-primary)] font-semibold shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_24%,#141414)] dark:text-white dark:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.5)]';
   const shopMobileActive =
-    'rounded-xl bg-[color-mix(in_srgb,var(--shop-primary)_14%,white)] text-[var(--shop-primary)] shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_22%,#141414)] dark:text-[color-mix(in_srgb,var(--shop-primary)_90%,white)]';
+    'rounded-xl bg-[color-mix(in_srgb,var(--shop-primary)_14%,white)] text-[var(--shop-primary)] shadow-sm dark:bg-[color-mix(in_srgb,var(--shop-primary)_22%,#141414)] dark:text-white';
 
   const navInactive =
     'text-(--app-text-muted) hover:bg-(--app-nav-hover) transition-all duration-200 ease-out';
