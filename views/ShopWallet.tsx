@@ -112,7 +112,9 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
   const unpaidLabel = shop.infinitePayPaidThrough ? 'Pagamento em atraso' : 'Aguardando pagamento';
 
   const statusPillClass =
-    awaitingConfirmation ? 'bg-amber-100 text-amber-700' : billingStatus === 'active'
+    awaitingConfirmation && !shop.infinitePayPaidThrough
+      ? 'bg-amber-100 text-black!'
+      : awaitingConfirmation ? 'bg-amber-100 text-amber-700' : billingStatus === 'active'
       ? 'bg-emerald-100 text-emerald-700'
       : billingStatus === 'trialing'
         ? 'bg-blue-100 text-blue-700'
