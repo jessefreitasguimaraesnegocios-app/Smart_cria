@@ -235,6 +235,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     password: '',
     postalCode: '',
     address: '',
+    addressNumber: '',
+    province: '',
     subscriptionAmount: initialPrice,
     trialDays: 15 as 15 | 30,
     splitPercent: 95,
@@ -414,6 +416,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         password: formData.password,
         type: formData.type,
         address: formData.address.trim() || undefined,
+        addressNumber: formData.addressNumber.trim() || undefined,
+        province: formData.province.trim() || undefined,
         postalCode: cepDigits.length === 8 ? cepDigits : undefined,
         ...(infinitePayEnabled && subAmt !== initialPrice ? { monthlyCheckout: 'checkout' } : {}),
         subscriptionAmount: Number.isFinite(subAmt) && subAmt >= 0 ? subAmt : 99,
@@ -498,6 +502,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           password: '',
           postalCode: '',
           address: '',
+          addressNumber: '',
+          province: '',
           subscriptionAmount: initialPrice,
           trialDays: 15 as 15 | 30,
           splitPercent: 95,
@@ -583,18 +589,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         showAdminAlert('info', 'CEP não encontrado. Confira o número informado.');
         return;
       }
-      const streetPart = [data.logradouro, data.bairro].filter(Boolean).join(', ');
-      const cityPart = [data.localidade, data.uf].filter(Boolean).join('/');
-      const composed = [streetPart, cityPart].filter(Boolean).join(' - ');
-      const cepPretty = formatCep(cepDigits);
-      const withCep = composed
-        ? `${composed}${cepPretty ? ` — CEP ${cepPretty}` : ''}`
-        : cepPretty
-          ? `CEP ${cepPretty}`
-          : '';
-      if (withCep) {
-        setFormData((prev) => ({ ...prev, address: withCep }));
-      }
+      const city = [data.localidade, data.uf].filter(Boolean).join('/');
+      const province = [data.bairro, city].filter(Boolean).join(' - ');
+      setFormData(prev => prev.postalCode.replace(/\D/g, '') !== cepDigits ? prev : {
+        ...prev,
+        address: data.logradouro?.trim() || '',
+        province,
+      });
     } catch {
       showAdminAlert('error', 'Não foi possível consultar o CEP agora. Tente novamente.');
     } finally {
@@ -1540,17 +1541,43 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       )}
                     </div>
                     <p className="text-xs text-gray-400 mt-1">
-                      Preenche o CEP e sai do campo para buscar rua, bairro e cidade (ViaCEP). Depois podes editar a linha abaixo e acrescentar número, complemento, etc.
+                      O CEP preenche a rua, o bairro e a cidade. Confira os dados e informe o número.
                     </p>
                   </div>
+                  <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] sm:grid-cols-[minmax(0,1fr)_9rem] gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="partner-street" className="text-[10px] font-bold text-gray-400 uppercase ml-2">Rua ou avenida</label>
+                      <input
+                        id="partner-street"
+                        type="text"
+                        placeholder="Rua das Flores"
+                        className="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-indigo-600"
+                        value={formData.address}
+                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="partner-number" className="text-[10px] font-bold text-gray-400 uppercase ml-2">Número</label>
+                      <input
+                        id="partner-number"
+                        type="text"
+                        placeholder="123 ou S/N"
+                        maxLength={24}
+                        className="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-indigo-600"
+                        value={formData.addressNumber}
+                        onChange={(e) => setFormData({ ...formData, addressNumber: e.target.value })}
+                      />
+                    </div>
+                  </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-gray-400 uppercase ml-2">Linha de endereço</label>
+                    <label htmlFor="partner-region" className="text-[10px] font-bold text-gray-400 uppercase ml-2">Bairro e cidade/UF</label>
                     <input
+                      id="partner-region"
                       type="text"
-                      placeholder="Ex.: Rua das Flores, 100, Centro — São Paulo/SP — CEP 01310-100"
+                      placeholder="Centro - Contagem/MG"
                       className="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-indigo-600"
-                      value={formData.address}
-                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                      value={formData.province}
+                      onChange={(e) => setFormData({ ...formData, province: e.target.value })}
                     />
                   </div>
                 </div>
