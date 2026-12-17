@@ -510,7 +510,8 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
   };
 
   // Service Handlers
-  const removeService = (id: string) => {
+  const removeService = ({ id, name }: Service) => {
+    if (!window.confirm(`Excluir o serviço “${name}”?\n\nA exclusão só será aplicada ao salvar as alterações.`)) return;
     setFormData({ ...formData, services: formData.services.filter(s => s.id !== id) });
   };
 
@@ -885,8 +886,10 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                 passFees && valorReceber === 0 && !(service.id in serviceNetValues);
               return (
               <div key={service.id} className="p-6 rounded-2xl bg-gray-50 border border-gray-100 space-y-4 group relative">
-                <button 
-                  onClick={() => removeService(service.id)}
+                <button
+                  type="button"
+                  aria-label={`Excluir serviço ${service.name}`}
+                  onClick={() => removeService(service)}
                   className="absolute top-4 right-4 w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center"
                 >
                   <i className="fas fa-trash-alt text-xs"></i>
