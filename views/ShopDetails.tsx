@@ -1,3 +1,4 @@
+import { shopMap } from '../lib/shopMap';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Shop, Service, Professional, Appointment, User, Product, Order } from '../types';
@@ -164,6 +165,7 @@ function ymdLocal(d: Date): string {
 }
 
 const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointmentsAndOrders, onBook, onOrder, onBack }) => {
+  const mapLink = shopMap(shop.name, shop.address);
   const infinitePayEnabled = usesInfinitePayCheckout(shop.id);
   const [activeTab, setActiveTab] = useState<'SERVICES' | 'STORE'>('SERVICES');
   const [step, setStep] = useState(1);
@@ -843,13 +845,23 @@ const ShopDetails: React.FC<ShopDetailsProps> = ({ shop, user, onRefetchAppointm
         <div className="h-48 md:h-64 relative">
           <img src={shop.bannerImage} className="w-full h-full object-cover" alt="banner" />
           <div className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent"></div>
-          <div className="absolute bottom-6 left-6 flex items-end gap-4 md:gap-6">
-            <img src={shop.profileImage} className="w-16 h-16 md:w-24 md:h-24 rounded-2xl md:rounded-3xl border-4 border-white shadow-xl object-cover" alt="profile" />
+          <div className="absolute bottom-6 left-6 right-6 flex items-end gap-4 md:gap-6">
+            <img src={shop.profileImage} className="w-16 h-16 shrink-0 md:w-24 md:h-24 rounded-2xl md:rounded-3xl border-4 border-white shadow-xl object-cover" alt="profile" />
             <div className="mb-1 md:mb-2">
               <h2 className="text-xl md:text-3xl font-bold text-white mb-1 font-display">{shop.name}</h2>
               <div className="flex items-center gap-3 text-white/90 text-xs md:text-sm">
                 <span><i className="fas fa-star text-yellow-400 mr-1"></i> {shop.rating}</span>
-                <span><i className="fas fa-map-marker-alt mr-1"></i> {shop.address}</span>
+                <a
+                  href={mapLink.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={mapLink.title}
+                  aria-label={mapLink.title + ' — ' + mapLink.label}
+                  className="inline-flex min-w-0 items-center gap-1.5 py-1 underline decoration-white/50 underline-offset-4 hover:text-white focus-visible:outline-2"
+                >
+                  <i aria-hidden="true" className="fas fa-map-marker-alt" />
+                  <span className="line-clamp-2">{mapLink.label}</span>
+                </a>
               </div>
             </div>
           </div>
