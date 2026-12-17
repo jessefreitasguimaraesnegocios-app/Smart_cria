@@ -143,7 +143,12 @@ const ShopWallet: React.FC<ShopWalletProps> = ({ shop, billingStatus, monthlyAmo
           <h3 className="mt-1 text-lg font-bold text-gray-900">{formatCurrency(monthlyAmount)}/mês</h3>
           <p className="mt-1 text-sm text-gray-600">{billingHint}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusPillClass}`}>
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-bold ${statusPillClass}`}
+          style={awaitingConfirmation && !shop.infinitePayPaidThrough
+            ? { WebkitTextStroke: '1px #000', paintOrder: 'stroke fill' }
+            : undefined}
+        >
           {awaitingConfirmation ? unpaidLabel : billingStatusLabel(billingStatus)}
         </span>
       </div>
