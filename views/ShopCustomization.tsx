@@ -226,7 +226,7 @@ function dedupeProducts(products: Product[]): Product[] {
 
 interface ShopCustomizationProps {
   shop: Shop;
-  onSave: (shop: Shop, removals: Record<string, string>) => void | Promise<void>;
+  onSave: (shop: Shop, removals: Record<string, string>, base: Shop) => Promise<boolean>;
   /** Após criar login de funcionário, recarrega profissionais (ex.: user_id). */
   onStaffAccessCreated?: () => void;
 }
@@ -325,6 +325,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
     passFeesToCustomer: shop.passFeesToCustomer ?? false,
     storeCategories: normalizeStoreCategories(shop.storeCategories),
   }));
+  const baseline = useRef(formData);
   const [isSaving, setIsSaving] = useState(false);
   const [activeSection, setActiveSection] = useState<'GENERAL' | 'INVENTORY' | 'SERVICES' | 'PROFESSIONALS'>('GENERAL');
   /** Quando "Repassar taxas" está ativo, valor que o parceiro quer receber por serviço (id → valor) */
@@ -589,9 +590,9 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
   const saveChanges = async (next: Shop) => {
     if (useInfinitePay) {
       const destinations = [
-        { label: 'Lojinha', next: next.storeInfiniteTag, old: shop.storeInfiniteTag },
+        { label: 'Lojinha', next: next.storeInfiniteTag, old: baseline.current.storeInfiniteTag },
         ...next.professionals.map(p => ({
-          label: p.name, next: p.infiniteTag, old: shop.professionals.find(old => old.id === p.id)?.infiniteTag,
+          label: p.name, next: p.infiniteTag, old: baseline.current.professionals.find(old => old.id === p.id)?.infiniteTag,
         })),
       ];
       const changes = destinations.filter(d => cleanInfiniteTag(d.next) !== cleanInfiniteTag(d.old));
@@ -602,7 +603,11 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
         if (!window.confirm('Confira quem receberá os novos pagamentos. A titularidade não é verificada pelo Smart Cria.\n\n' + summary.join('\n'))) return;
       }
     }
-    await onSave(next, removals);
+    if (await onSave(next, removals, baseline.current)) {
+      baseline.current = next;
+      setFormData(next);
+      setRemovals({});
+    }
   };
 
   const updateProfessional = (id: string, updates: Partial<Professional>) => {
@@ -615,6 +620,8 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
   return (
     <div
       className="max-w-4xl mx-auto space-y-8 animate-fade-in pb-24"
+      inert={isSaving}
+      aria-busy={isSaving}
       style={shopPrimaryStyleVars(formData.primaryColor ?? shop.primaryColor)}
     >
       {removing && <ConfirmEmployeeRemoval name={removing.name} cancel={() => setRemoving(null)} confirm={() => {

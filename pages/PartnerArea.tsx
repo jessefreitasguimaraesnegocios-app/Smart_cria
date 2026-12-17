@@ -1,3 +1,4 @@
+import { shopChanges, mergeSavedShop } from '../lib/shopChanges';
 import { monthlyPriceForShop } from '../lib/monthlyBilling';
 import { MonthlyPayment } from '../views/MonthlyPayment';
 import React, { useState, useEffect } from 'react';
@@ -303,193 +304,75 @@ export default function PartnerArea() {
 
   const markAllAsRead = () => setNotifications(prev => prev.map(n => ({ ...n, read: true })));
 
-  const updateShop = async (updated: Shop, removals: Record<string, string>) => {
-    if (!myShop?.id || !isShopOwner) return;
+  const updateShop = async (updated: Shop, removals: Record<string, string>, base: Shop) => {
+    if (!myShop?.id || !isShopOwner || base.id !== myShop.id) return false;
     const shopId = myShop.id;
+    const infinite = usesInfinitePayCheckout(shopId);
+    const changes = shopChanges(base, updated, infinite);
+    if (!changes.length && !Object.keys(removals).length) return true;
 
     try {
-    const { error: shopError } = await supabase
-      .from('shops')
-      .update({
-        name: updated.name,
-        description: updated.description ?? null,
-        profile_image: updated.profileImage ?? null,
-        banner_image: updated.bannerImage ?? null,
-        primary_color: updated.primaryColor ?? null,
-        theme: updated.theme ?? 'MODERN',
-        ...(!usesInfinitePayCheckout(shopId) && { pass_fees_to_customer: updated.passFeesToCustomer === true }),
-        store_categories: updated.storeCategories ?? null,
-        ...(usesInfinitePayCheckout(shopId) && updated.storeInfiniteTag !== myShop.storeInfiniteTag
-          ? { store_infinite_tag: updated.storeInfiniteTag || null } : {}),
-      })
-      .eq('id', shopId);
-
-    if (shopError) throw new Error(shopError.message);
-
-    const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-
-    const { data: oldServices } = await supabase.from('services').select('id').eq('shop_id', shopId);
-    const { data: oldProducts } = await supabase.from('products').select('id').eq('shop_id', shopId);
-
-    const keepServiceIds = (updated.services || []).filter((s) => isUuid(s.id)).map((s) => s.id);
-    const keepProductIds = (updated.products || []).filter((p) => isUuid(p.id)).map((p) => p.id);
-
-    for (const s of updated.services || []) {
-      if (isUuid(s.id)) {
-        const { error: e } = await supabase.from('services').update({
-          name: s.name,
-          description: s.description ?? null,
-          price: Number(s.price),
-          duration: Number(s.duration),
-          desired_net_receipt: null,
-        }).match({ id: s.id, shop_id: shopId });
-        if (e) throw new Error(`Serviços: ${e.message}`);
-      } else {
-        const { error: e } = await supabase.from('services').insert({
-          shop_id: shopId,
-          name: s.name,
-          description: s.description ?? null,
-          price: Number(s.price),
-          duration: Number(s.duration),
-          desired_net_receipt: null,
-        });
-        if (e) throw new Error(`Serviços: ${e.message}`);
-      }
-    }
-
-    const clampSplit = (n: number) => Math.min(100, Math.max(0, n));
-
-    for (const p of updated.professionals || []) {
-      if (isUuid(p.id)) {
-        const juniorPct =
-          p.juniorPricePercent != null && Number.isFinite(Number(p.juniorPricePercent))
-            ? Math.min(90, Math.max(50, Math.round(Number(p.juniorPricePercent))))
-            : null;
-        const proPatch: Record<string, unknown> = {
-          name: p.name,
-          specialty: p.specialty ?? null,
-          avatar: p.avatar ?? null,
-          phone: p.phone?.trim() || null,
-          cpf_cnpj: p.cpfCnpj?.replace(/\D/g, '') || null,
-          birth_date: p.birthDate?.trim() || null,
-          junior_price_percent: juniorPct,
-          ...(usesInfinitePayCheckout(shopId) && p.infiniteTag !== myShop.professionals.find(old => old.id === p.id)?.infiniteTag
-            ? { infinite_tag: p.infiniteTag || null } : {}),
-        };
-        if (p.splitPercent !== undefined) {
-          proPatch.split_percent = clampSplit(Number(p.splitPercent));
+      for (const change of changes) {
+        const table = supabase.from(change.table);
+        if (change.kind === 'update') {
+          const query = table.update(change.patch).eq('id', change.id);
+          if (change.table !== 'shops') query.eq('shop_id', shopId);
+          const { error } = await query.select('id').single();
+          if (error) throw new Error(error.message);
+        } else if (change.kind === 'delete') {
+          const { error } = await table.delete().eq('shop_id', shopId).in('id', change.ids);
+          if (error) throw new Error(error.message);
+        } else {
+          const { error } = await table.insert(change.rows);
+          if (error) throw new Error(error.message);
         }
-        if (p.splitPercentSandbox !== undefined) {
-          proPatch.split_percent_sandbox =
-            p.splitPercentSandbox === null ? null : clampSplit(Number(p.splitPercentSandbox));
-        }
-        const { error: e } = await supabase.from('professionals').update(proPatch).match({ id: p.id, shop_id: shopId });
-        if (e) throw new Error(`Equipe: ${e.message}`);
+      }
+      if (Object.keys(removals).length) {
+        const { error } = await supabase.rpc('remove_confirmed_professionals', { p_shop: shopId, p_names: removals });
+        if (error) throw new Error('Falha ao excluir da equipe: ' + error.message);
+      }
+
+      if (changes.some(c => c.kind === 'insert')) {
+        // Only new rows need server-generated IDs.
+        await reloadShop();
+        setCustomizationRefreshKey(k => k + 1);
       } else {
-        const juniorPctInsert =
-          p.juniorPricePercent != null && Number.isFinite(Number(p.juniorPricePercent))
-            ? Math.min(90, Math.max(50, Math.round(Number(p.juniorPricePercent))))
-            : null;
-        const { error: e } = await supabase.from('professionals').insert({
-          shop_id: shopId,
-          name: p.name,
-          specialty: p.specialty ?? null,
-          avatar: p.avatar ?? null,
-          phone: p.phone?.trim() || null,
-          cpf_cnpj: p.cpfCnpj?.replace(/\D/g, '') || null,
-          birth_date: p.birthDate?.trim() || null,
-          split_percent: p.splitPercent != null ? clampSplit(Number(p.splitPercent)) : null,
-          split_percent_sandbox:
-            p.splitPercentSandbox != null ? clampSplit(Number(p.splitPercentSandbox)) : null,
-          junior_price_percent: juniorPctInsert,
-          ...(usesInfinitePayCheckout(shopId) && p.infiniteTag ? { infinite_tag: p.infiniteTag } : {}),
-        });
-        if (e) throw new Error(`Equipe: ${e.message}`);
+        setMyShop(current => current?.id === shopId ? mergeSavedShop(current, base, updated) : current);
       }
-    }
+      setNotifications(prev => [{
+        id: Math.random().toString(36).slice(2),
+        title: 'Alterações salvas',
+        message: 'As configurações da loja foram atualizadas com sucesso.',
+        type: 'SUCCESS',
+        timestamp: new Date(),
+        read: false,
+      }, ...prev]);
 
-    for (const p of updated.products || []) {
-      const catalogId =
-        p.catalogItemId && isUuid(String(p.catalogItemId).trim()) ? String(p.catalogItemId).trim() : null;
-      if (isUuid(p.id)) {
-        const { error: e } = await supabase.from('products').update({
-          name: p.name,
-          description: p.description ?? null,
-          price: Number(p.price),
-          promo_price: p.promoPrice ?? null,
-          category: p.category ?? 'Geral',
-          image: p.image ?? null,
-          stock: Number(p.stock) || 0,
-          desired_net_receipt: null,
-          catalog_item_id: catalogId,
-        }).match({ id: p.id, shop_id: shopId });
-        if (e) throw new Error(`Produtos: ${e.message}`);
-      } else {
-        const { error: e } = await supabase.from('products').insert({
-          shop_id: shopId,
-          name: p.name,
-          description: p.description ?? null,
-          price: Number(p.price),
-          promo_price: p.promoPrice ?? null,
-          category: p.category ?? 'Geral',
-          image: p.image ?? null,
-          stock: Number(p.stock) || 0,
-          desired_net_receipt: null,
-          catalog_item_id: catalogId,
-        });
-        if (e) throw new Error(`Produtos: ${e.message}`);
+      if (!infinite && changes.some(c => c.table === 'professionals')) {
+        void (async () => {
+          try {
+            const { data: sessionData } = await supabase.auth.getSession();
+            const token = sessionData?.session?.access_token;
+            if (token) {
+              await fetch('/api/partner/professionals/provision-wallets', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ shopId }),
+              });
+            }
+          } catch {
+            // Provisionamento de subconta é best-effort; não bloqueia salvamento.
+          }
+        })();
       }
-    }
-
-    const toDeleteServiceIds = (oldServices || []).map((r) => r.id).filter((id) => !keepServiceIds.includes(id));
-    const toDeleteProductIds = (oldProducts || []).map((r) => r.id).filter((id) => !keepProductIds.includes(id));
-    for (const id of toDeleteServiceIds) {
-      const { error: e } = await supabase.from('services').delete().match({ id, shop_id: shopId });
-      if (e) throw new Error(`Excluir serviço: ${e.message}`);
-    }
-    if (Object.keys(removals).length) {
-      const { error } = await supabase.rpc('remove_confirmed_professionals', { p_shop: shopId, p_names: removals });
-      if (error) throw new Error('Falha ao excluir da equipe: ' + error.message);
-    }
-    for (const id of toDeleteProductIds) {
-      const { error: e } = await supabase.from('products').delete().match({ id, shop_id: shopId });
-      if (e) throw new Error(`Excluir produto: ${e.message}`);
-    }
-
-    setMyShop(updated);
-    setNotifications(prev => [{
-      id: Math.random().toString(36).slice(2),
-      title: 'Alterações salvas',
-      message: 'As configurações da loja foram atualizadas com sucesso.',
-      type: 'SUCCESS',
-      timestamp: new Date(),
-      read: false,
-    }, ...prev]);
-
-    if (!usesInfinitePayCheckout(shopId)) {
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData?.session?.access_token;
-        if (token) {
-          await fetch('/api/partner/professionals/provision-wallets', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ shopId }),
-          });
-        }
-      } catch {
-        // Provisionamento de subconta é best-effort; não bloqueia salvamento.
-      }
-    }
-
-    await reloadShop();
-    setCustomizationRefreshKey((k) => k + 1);
+      return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao salvar. Tente novamente.';
       alert(msg);
+      return false;
     }
   };
 
@@ -519,6 +402,7 @@ export default function PartnerArea() {
     );
   }
 
+  const sidebarUser = myShop.profileImage?.trim() ? { ...user, avatar: myShop.profileImage } : user;
   const billingStatus = resolveShopBillingStatus(myShop);
   const partnerAccessAllowed = isShopAllowedToOperate(myShop);
   const remainingTrialDays = trialDaysRemaining(myShop);
@@ -528,7 +412,7 @@ export default function PartnerArea() {
   if (!partnerAccessAllowed) {
     return (
       <Layout
-        user={user}
+        user={sidebarUser}
         onLogout={handleLogout}
         onNavigate={setCurrentView}
         currentView={currentView}
@@ -591,7 +475,7 @@ export default function PartnerArea() {
 
   return (
     <Layout
-      user={user}
+      user={sidebarUser}
       onLogout={handleLogout}
       onNavigate={setCurrentView}
       currentView={currentView}

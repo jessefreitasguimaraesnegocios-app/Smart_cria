@@ -209,7 +209,7 @@ const Layout: React.FC<LayoutProps> = ({
             <div className="mb-6 flex items-center gap-3 p-2">
               <img
                 src={user.avatar || `https://ui-avatars.com/api/?name=${user.name}`}
-                className="h-10 w-10 rounded-full bg-zinc-200 ring-2 ring-white/80 dark:bg-zinc-700 dark:ring-white/10"
+                className="h-10 w-10 shrink-0 rounded-full object-cover bg-zinc-200 ring-2 ring-white/80 dark:bg-zinc-700 dark:ring-white/10"
                 alt="avatar"
               />
               <div className="min-w-0 overflow-hidden">
