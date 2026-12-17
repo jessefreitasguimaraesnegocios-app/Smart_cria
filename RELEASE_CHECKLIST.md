@@ -11,7 +11,7 @@ Checklist curto antes de soltar **homologação** ou **produção**. Marca os it
 
 ---
 
-## Smoke manual (15–20 min bem usados)
+## Testes manuais por perfil
 
 - [ ] **Cliente** — login/cadastro na home, lista lojas, abre uma loja, pelo menos navega agendar/comprar sem erro gritante no console.
 - [ ] **Parceiro** — “Sou parceiro”, dashboard carrega, agenda e pedidos fazem sentido.
@@ -28,11 +28,17 @@ Checklist curto antes de soltar **homologação** ou **produção**. Marca os it
 
 ---
 
-## Pagamentos / Asaas (se mexeu)
+## Personalização e catálogo
 
-- [ ] Edge functions e webhooks revisados — URL, secrets, token do webhook, `--no-verify-jwt` onde precisa.
-- [ ] Parceiro (opcional): `/api/partner/onboarding` e carteira (`/api/partner/wallet`) respondem sem 500 quando a loja tem subconta/chave configurada.
+- [ ] Cadastrar uma loja de teste com CEP e número. Conferir se o bairro e o CEP aparecem uma vez. Mudar o endereço em Perfil & Visual e conferir a rota pública no celular e no computador.
+- [ ] Conferir foto, ícone da aba e contraste da opção selecionada no modo escuro.
+- [ ] Verificar se **+ Novo serviço** aparece primeiro. Criar um serviço, ajustar preço e duração, salvar e reabrir. Testar nome repetido, cancelar a exclusão e confirmar a remoção de um item de teste.
+- [ ] Usar funcionários de teste com nomes iguais. Conferir bloqueio de nome incorreto, desfazer e salvar a exclusão de apenas um cadastro.
+- [ ] Conferir os limites de duas horas para cancelados e de 24 horas para ausências, inclusive com pagamento.
 
----
+## InfinitePay
 
-Boa release.
+- [ ] Conferir as [funções publicadas](README.md#edge-functions-deploy), incluindo o deploy separado de `monthly-link`.
+- [ ] Em homologação, validar a conta padrão, a tag do profissional com gorjeta e a tag da Lojinha. Alterar uma tag e verificar que o destino da reserva anterior permanece igual.
+- [ ] Verificar o prazo interno da reserva, a confirmação por webhook e a revisão de pagamentos tardios. Não reutilizar links pagos.
+- [ ] Conferir plano padrão, pagamento por ciclo e Plano Mensal em lojas de teste distintas. Validar preço, titular e validade após confirmação.

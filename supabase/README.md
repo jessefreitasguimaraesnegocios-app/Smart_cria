@@ -4,6 +4,20 @@ Duas formas de colocar o banco no ar: **rápido pelo SQL Editor** ou **bonito pe
 
 ---
 
+## Migrações do Smart Cria
+
+O script inicial de banco vazio não inclui todas as mudanças abaixo. Em produção, confira o histórico completo antes de aplicar migrações. Para o checkout, habilite `pg_cron` e siga o [guia da InfinitePay](../docs/INFINITEPAY.md).
+
+| Migração | Mudança |
+| --- | --- |
+| [Checkout](migrations/20261211120000_infinitepay_checkout.sql) | Reservas, pedidos e confirmação da InfinitePay |
+| [Ciclo pago](migrations/20261216020000_infinitepay_paid_cycle.sql) | Validade da assinatura |
+| [Agendamentos](migrations/20261216190000_client_appointment_expiry.sql) | Horário de cancelamento usado na lista do cliente |
+| [Mensalidade](migrations/20261216200000_shop_monthly_checkout.sql) | Preço e modalidade por estabelecimento |
+| [Destinatários](migrations/20261217010000_infinitepay_destinations.sql) | Tags da equipe e da Lojinha, reserva por destinatário e RPC `remove_confirmed_professionals` |
+
+A última migração restringe o `DELETE` direto em `professionals`. A RPC confere o titular, a loja, o ID e o nome salvo. A edição do endereço e os serviços personalizados usam as colunas existentes `shops.address` e `services.name`.
+
 ## Opção A — SQL Editor (só spike / banco vazio)
 
 1. Abre o [Supabase Dashboard](https://supabase.com/dashboard) → projeto da barbearia.

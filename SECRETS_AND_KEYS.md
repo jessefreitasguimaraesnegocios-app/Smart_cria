@@ -1,6 +1,6 @@
 # Chaves e secrets — onde cada coisa mora
 
-Guia direto: **de onde tira** cada variável do **sistema-Barbearia** e **onde cola** sem vazar no Git.
+Guia direto: **de onde tira** cada variável do **Smart Cria** e **onde cola** sem vazar no Git.
 
 > Regra de ouro: **nunca** commitar `.env` com valor real de produção. Se vazou, rotaciona na hora (Asaas + `service_role` são prioridade máxima).
 
@@ -12,7 +12,7 @@ Guia direto: **de onde tira** cada variável do **sistema-Barbearia** e **onde c
 |------|---------|
 | **`.env` na raiz (local)** | Vite + `npm run dev:api` + scripts tipo `db:push`. Só na sua máquina / CI privado. |
 | **Vercel → Settings → Environment Variables** | Rotas `api/*` em produção (`admin`, `partner`, `payments`…). |
-| **Supabase → Edge Functions → Secrets** | `create-shop`, `create-payment`, `process-shop-finance`, webhooks, etc. |
+| **Supabase → Edge Functions → Secrets** | `create-shop`, `infinitepay-checkout` e `monthly-link`. |
 
 **Browser** só enxerga variável com prefixo **`VITE_`**.  
 Tudo que é **service role**, **ASAAS_API_KEY** ou segredo de webhook fica **no servidor** ou **na Edge** — nunca no bundle do front.
@@ -41,7 +41,17 @@ Tudo que é **service role**, **ASAAS_API_KEY** ou segredo de webhook fica **no 
 
 ---
 
-## Asaas
+## InfinitePay
+
+- **Interface** — `VITE_PAYMENT_PROVIDER` e `VITE_INFINITEPAY_PILOT_SHOP_ID` controlam a ativação. Somente a tag pública vai nos campos de Equipe e Lojinha.
+- **Supabase** — defina `INFINITEPAY_RETURN_URL` e a chave da conta padrão em `INFINITEPAY_SHOP_<UUID EM MAIÚSCULAS SEM HÍFENS>`. O campo `infinitepay_merchants.secret_name` guarda o nome do segredo.
+- **Mensalidades** — confira o segredo da plataforma referenciado por `monthly-link`. A conta que recebe as mensalidades é independente das tags dos parceiros.
+
+Consulte [ativação e destinos](docs/INFINITEPAY.md). Nunca coloque chaves privadas em variáveis `VITE_*`.
+
+## Asaas (legado)
+
+> As seções de Asaas e provisionamento abaixo registram a integração anterior. O webhook foi desativado. Essas variáveis não são requisitos do checkout InfinitePay.
 
 ### Onde pegar
 
@@ -116,31 +126,7 @@ Corpo esperado: ver `supabase/functions/shop-finance-webhook/index.ts`.
 2. Tudo que `api/**/*.ts` lê em `process.env`.
 3. Mudou variável → **redeploy**.
 
-Pacote mínimo que quase todo mundo usa:  
-`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ASAAS_API_KEY`, `ASAAS_API_URL` (+ provisionador se tiver `provision-wallets`).
-
----
-
-## Webhook Asaas (`asaas-webhook`) — 401 nas Invocations
-
-- O Asaas **não manda** `Authorization: Bearer` com JWT Supabase. Se a função estiver com **JWT verification** ligada no projeto, a gateway devolve **401** antes de correr o código. **Deploy obrigatório:** `npx supabase functions deploy asaas-webhook --no-verify-jwt` (ou `npm run supabase:deploy-asaas-webhook`). O `supabase/config.toml` do repo já declara `verify_jwt = false` para esta função.
-- **401** com corpo JSON da função (*Missing or invalid asaas-access-token*): o valor do painel Asaas tem de bater com **`ASAAS_WEBHOOK_TOKEN`** (produção) ou **`ASAAS_WEBHOOK_TOKEN_SANDBOX`** (homologação). A função tenta os dois (ordem favorece sandbox se o `User-Agent` contiver `hmlg` ou `sandbox`).
-
-## Checklist rápido das Edge Functions (Supabase)
-
-Sugestão de base:
-
-- `SUPABASE_URL` (confere doc atual se já vem injetado)
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `ASAAS_API_KEY`, `ASAAS_API_URL` (+ `ASAAS_API_KEY_SANDBOX`, `ASAAS_API_URL_SANDBOX` se usares sandbox)
-- `SHOP_FINANCE_WEBHOOK_SECRET`
-- `ASAAS_WEBHOOK_TOKEN` e, se usares sandbox, `ASAAS_WEBHOOK_TOKEN_SANDBOX`
-
-Opcionais loja externa: `ASAAS_SHOP_PROVISIONER_*`.
-
-Mais detalhe de fluxo: **[docs/FLUXO_ASAAS_WEBHOOK.md](./docs/FLUXO_ASAAS_WEBHOOK.md)**.
-
----
+Configure as variáveis de servidor do Supabase e as exigidas pelas rotas em uso. Veja o [checklist de publicação](RELEASE_CHECKLIST.md).
 
 ## Boas práticas (sem enrolação)
 

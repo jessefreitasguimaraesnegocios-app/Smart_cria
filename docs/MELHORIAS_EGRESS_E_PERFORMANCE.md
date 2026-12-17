@@ -4,6 +4,12 @@ Resumo do que foi implementado para reduzir tráfego Supabase (PostgREST + Realt
 
 ---
 
+## Personalização da loja
+
+`views/ShopCustomization.tsx` guarda o estado inicial do formulário. `lib/shopChanges.ts` calcula as diferenças e `pages/PartnerArea.tsx` aplica as mudanças. Editar somente a InfiniteTag de um profissional gera uma atualização em `professionals`. Salvar sem alterações dispensa gravações. As notificações Realtime ainda podem gerar leituras em segundo plano.
+
+Os novos itens são agrupados por tabela. Após inserir, o painel recarrega os dados para obter os IDs definitivos. Nas demais edições, combina os campos alterados com os dados atuais para preservar, por exemplo, uma baixa de estoque recebida durante a edição. A remoção de funcionários passa pela RPC de confirmação. As chamadas a tabelas diferentes são independentes. Em caso de falha parcial, confira o que foi gravado antes de repetir inclusões.
+
 ## 1. Pedidos da loja (parceiro) — Realtime sem lista inteira
 
 **Arquivo:** `hooks/useRealtimePartnerOrders.ts`

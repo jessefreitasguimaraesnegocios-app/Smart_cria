@@ -1,6 +1,6 @@
 # Fluxo Asaas → webhook → banco → app
 
-Visão geral de como o sistema reage aos eventos do Asaas após as mudanças de mensalidade da plataforma e webhook.
+> **Histórico.** O webhook Asaas foi desativado. Este documento descreve o fluxo anterior. Para configurar pagamentos e mensalidades, siga o [guia da InfinitePay](INFINITEPAY.md).
 
 ## Atores
 
@@ -88,9 +88,7 @@ Guia de variáveis: **[SECRETS_AND_KEYS.md](../SECRETS_AND_KEYS.md)**.
 
 Dois cenários distintos:
 
-1. **401 na gateway (antes do teu código)** — o Asaas **não envia** JWT do Supabase. A função **tem** de estar deployada com **`verify_jwt` desligado**. No repo: `supabase/config.toml` já tem `[functions.asaas-webhook] verify_jwt = false`. No deploy, usa sempre:
-   `npx supabase functions deploy asaas-webhook --no-verify-jwt`
-   (ou o script `npm run supabase:deploy-asaas-webhook`). No Dashboard, confirma que a função **não** exige JWT para invocação pública.
+1. **401 na gateway** — a integração anterior validava o token do Asaas dentro da função. O repositório atual não inclui a função nem o script de publicação desse webhook.
 2. **401 devolvido pela função** — *Missing or invalid asaas-access-token*: configura o token no webhook Asaas e replica em **`ASAAS_WEBHOOK_TOKEN`** (produção) ou **`ASAAS_WEBHOOK_TOKEN_SANDBOX`** (homologação). **Redeploy não é obrigatório** só por mudar secret; confirma que guardaste no Supabase. Reativa a fila de sincronização no Asaas se estiver pausada.
 
 ## Resumo

@@ -1,67 +1,44 @@
-# Beauty Hub — o que o app faz
+# Smart Cria — guia de uso
 
-Sistema para **barbearias e salões**: três mundos no mesmo produto — **cliente**, **parceiro (loja + equipe)** e **admin** — com **PIX via Asaas**, agenda, pedidos e painéis.
+O Smart Cria reúne a agenda e a vitrine de barbearias, salões e profissionais de manicure. Cada estabelecimento mantém seus serviços, equipe, produtos e dados públicos.
 
-**Stack em uma linha:** React + Vite no front · Supabase (auth, Postgres, Realtime, Edge Functions) no back · Asaas nos pagamentos.
+## Cliente · `/`
 
----
+O visitante pode consultar o catálogo. Para agendar ou comprar, entre na sua conta. Na página da loja, toque no endereço para abrir a rota no Google Maps. Se o endereço estiver vazio, marcado como “A definir” ou contiver apenas o CEP, o Maps busca o nome do estabelecimento. Confira o resultado antes de iniciar o trajeto.
 
-## Cliente · rota `/`
+### Meus Agendamentos
 
-- **Explorar** lojas (filtro barbearia / salão + busca por nome).
-- **Ver loja:** serviços, profissionais, produtos.
-- **Agendar** com data, horário e profissional; paga com **PIX**.
-- **Comprar** produtos da loja — também PIX.
-- **Meus agendamentos:** status (pendente, pago, concluído, cancelado) e cancelamento (com regra de reembolso que o app avisa).
-- **Meus pedidos** e **perfil**.
-- **Visitante** vê catálogo; para agendar/comprar precisa **conta** (e-mail + senha, etc.).
+| Situação | Até quando aparece |
+| --- | --- |
+| Cancelado | Duas horas após o cancelamento. Registros sem data de cancelamento ficam ocultos. |
+| Pago ou pendente, sem conclusão | A partir do horário marcado, aparece o aviso de não comparecimento. O item sai da lista 24 horas após o horário marcado, mesmo se já foi pago. |
+| Concluído | Até o fim do dia do serviço no horário de Brasília. |
 
----
+Essas regras controlam a exibição na lista do cliente. Ocultar um item não apaga o histórico nem gera estorno.
 
-## Parceiro · rota `/parceiros`
+## Titular · `/parceiros`
 
-Dono da barbearia/salão (e fluxo de login da **equipe**):
+### Personalizar
 
-- **Login** com o e-mail cadastrado (mesma tela serve contas de loja — quem é admin do sistema também entra por aqui quando o perfil não é “só cliente”).
-- **Dashboard:** resumo de agendamentos e pedidos.
-- **Personalização:** nome, texto, fotos, cores, tema; cadastro de **serviços**, **profissionais** e **produtos**.
-- **Documentos / onboarding Asaas** quando configurado (status e links vêm da API).
+- **Perfil & Visual** — edite nome, descrição, fotos e cores. Em **Endereço da loja**, inclua rua, número, bairro, cidade, UF e CEP. Confira a rota no Google Maps e salve. A página pública passa a usar o endereço atualizado. A barra lateral usa a foto da loja quando disponível.
+- **Serviços** — **+ Novo serviço** é sempre a primeira opção. Digite um nome ou escolha um serviço pronto, clique em **Adicionar**, ajuste preço, duração e descrição e clique em **Salvar Serviços**. Nomes repetidos são bloqueados. A lixeira pede confirmação com o nome do serviço. Cancelar mantém o item. Confirmar retira o item da lista de edição e salvar efetiva a exclusão.
+- **Equipe** — configure os dados e o acesso de cada profissional. Para excluir um cadastro, digite o nome salvo, inclusive os acentos. É possível desfazer antes de salvar. A confirmação vale apenas para o cadastro selecionado, inclusive quando há homônimos.
+- **Lojinha & Estoque** — escolha produtos do catálogo ou crie itens próprios. Defina fotos, preços e estoque da loja.
 
-**Criar loja nova (fluxo admin):** a Edge Function **`create-shop`** grava loja + dono + perfil `barbearia`.  
-O **Asaas não roda nessa hora** — o financeiro da loja entra depois com **Provisionar Asaas** / `process-shop-finance` (ver README técnico). Assim o cadastro fica desacoplado e mais fácil de operar em produção.
+### Recebimentos e assinatura
 
----
+Com a InfinitePay habilitada, a tag do profissional recebe o serviço e a gorjeta. A tag da Lojinha recebe os pedidos de produtos. Campos vazios usam a conta padrão configurada para a loja. Confira as [regras de destino dos pagamentos](docs/INFINITEPAY.md#destino-dos-pagamentos) antes de alterar uma tag.
 
-## Staff (funcionário)
+Em **Financeiro**, consulte o plano e a situação da mensalidade. Se já pagou e ainda vê “Aguardando pagamento”, solicite a conferência ao administrador antes de pagar novamente.
 
-Quem tem perfil **profissional** vinculado à loja:
+## Funcionário · `/parceiros`
 
-- Acessa pela mesma área **`/parceiros`**.
-- Vê o que a regra de negócio permite (ex.: sem telas de onboarding/customização de dono, agenda pode filtrar só os atendimentos **dele**).
+Use o acesso vinculado ao seu cadastro pela loja. A agenda pode mostrar apenas os seus atendimentos. A personalização da loja fica com o titular.
 
----
+## Administrador · `/admin`
 
-## Admin · rota `/admin`
+Entre pelo portal de parceiros com um perfil `admin`. Em **Novo Parceiro**, informe o CEP, confira a rua e o bairro/cidade e preencha **Número** separadamente. O campo aceita valores como `123A` ou `S/N`. O formulário não acrescenta o CEP à linha da rua.
 
-- **Quem é:** usuário com role **`admin`** na tabela `profiles` no Supabase.
-- **Como entrar:** faz login em **`/parceiros`** com essa conta; depois abre **`/admin`**.  
-  A URL `/admin/login` **redireciona** para `/parceiros` — não existe tela de login separada só para admin.
-- **Dashboard:** todas as lojas, criar loja (usa `create-shop`), assinatura, split, provisionamento financeiro, etc.
+Na lista de parceiros, filtre as lojas e salve o preço na linha do estabelecimento escolhido. Confira a [modalidade de cobrança](docs/INFINITEPAY.md#preço-por-estabelecimento) e a recorrência anterior. Após verificar o recebimento, confirme o ciclo pago no painel.
 
----
-
-## Integrações rápidas
-
-| Peça | O quê |
-|------|--------|
-| **Realtime** | Atualização de agendamentos/pedidos sem refresh na cara do usuário |
-| **PIX / split** | Asaas; carteiras em `shops` / `professionals` conforme o fluxo |
-| **Migrations** | SQL versionado em `supabase/migrations/` |
-
----
-
-## Resumo
-
-Um **hub** onde o cliente acha loja, agenda e paga; o parceiro (e a equipe) manda no dia a dia; o admin mantém o ecossistema e o financeiro no trilho.
-
-Mais detalhe de deploy e secrets: **[README.md](./README.md)**. Guias técnicos (webhook, egress, migração): **[docs/README.md](./docs/README.md)**.
+[Instalação e publicação](README.md) · [Guias técnicos](docs/README.md)
