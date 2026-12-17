@@ -54,7 +54,7 @@ export default function ClientArea() {
   const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
   const appointmentsNextOffset = useRef(0);
   const ordersNextOffset = useRef(0);
-  const [shopDetailsLoadingId, setShopDetailsLoadingId] = useState<string | null>(null);
+
   const [currentView, setCurrentView] = useState<'client-home' | 'shop-details' | 'client-appointments' | 'client-orders' | 'client-profile'>('client-home');
   const [notifications, setNotifications] = useState<{ id: string; title: string; message: string; type: 'SUCCESS' | 'INFO' | 'WARNING'; timestamp: Date; read: boolean }[]>([]);
   const profileHydrating = Boolean(user?.role === 'PENDING' && loading);
@@ -107,7 +107,7 @@ export default function ClientArea() {
       if (!next) return prev;
       const preserveServices = prev.services.length > 0 && next.services.length === 0;
       const preserveProducts = prev.products.length > 0 && next.products.length === 0;
-      if (!preserveServices && !preserveProducts && shopDetailsLoadingId !== prev.id) {
+      if (!preserveServices && !preserveProducts) {
         return next;
       }
       return {
@@ -117,7 +117,7 @@ export default function ClientArea() {
         professionals: next.professionals.length ? next.professionals : prev.professionals,
       };
     });
-  }, [shops, shopDetailsLoadingId]);
+  }, [shops]);
 
   const fetchAppointmentsFirstPage = useCallback(async () => {
     if (!user?.id) return;
@@ -273,20 +273,17 @@ export default function ClientArea() {
       if (user?.role !== 'CLIENT') return;
       setSelectedShop(shop);
       setCurrentView('shop-details');
-      setShopDetailsLoadingId(shop.id);
       void (async () => {
         try {
           const detailed = await queryClient.fetchQuery({
             queryKey: ['client-area', 'shop-detail', shop.id],
             queryFn: () => fetchClientCatalogShopDetailById(supabase, shop.id),
-            staleTime: CLIENT_AREA_FIRST_PAGE_STALE_MS,
+            staleTime: 0,
           });
           if (!detailed) return;
           setSelectedShop((prev) => (prev?.id === shop.id ? detailed : prev));
         } catch {
           /* mantém resumo da loja e segue fluxo */
-        } finally {
-          setShopDetailsLoadingId((prev) => (prev === shop.id ? null : prev));
         }
       })();
     },
@@ -298,20 +295,18 @@ export default function ClientArea() {
     if (user?.role !== 'CLIENT') return;
     if (profileHydrating) return;
 
-    const deepLinkLoadingRef = deepLinkShareCode || deepLinkShopId;
-    setShopDetailsLoadingId(deepLinkLoadingRef);
     void (async () => {
       try {
         const detailed = deepLinkShareCode
           ? await queryClient.fetchQuery({
               queryKey: ['client-area', 'shop-detail', 'share-code', deepLinkShareCode],
               queryFn: () => fetchClientCatalogShopDetailByShareCode(supabase, deepLinkShareCode),
-              staleTime: CLIENT_AREA_FIRST_PAGE_STALE_MS,
+              staleTime: 0,
             })
           : await queryClient.fetchQuery({
               queryKey: ['client-area', 'shop-detail', deepLinkShopId],
               queryFn: () => fetchClientCatalogShopDetailById(supabase, deepLinkShopId),
-              staleTime: CLIENT_AREA_FIRST_PAGE_STALE_MS,
+              staleTime: 0,
             });
 
         if (detailed) {
@@ -325,7 +320,6 @@ export default function ClientArea() {
         setCurrentView('client-home');
         setSelectedShop(null);
       } finally {
-        setShopDetailsLoadingId((prev) => (prev === deepLinkLoadingRef ? null : prev));
         clearDeepLinkShopParam();
       }
     })();

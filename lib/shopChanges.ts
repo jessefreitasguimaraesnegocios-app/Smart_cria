@@ -19,7 +19,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function shopChanges(base: Shop, next: Shop, infinite: boolean) {
   const changes: Change[] = [];
   const profile = (s: Shop) => ({
-    name: s.name, description: s.description ?? null, profile_image: s.profileImage ?? null,
+    name: s.name, address: s.address, description: s.description ?? null, profile_image: s.profileImage ?? null,
     banner_image: s.bannerImage ?? null, primary_color: s.primaryColor ?? null,
     theme: s.theme ?? 'MODERN', store_categories: s.storeCategories ?? null,
     ...(infinite ? { store_infinite_tag: s.storeInfiniteTag || null } : { pass_fees_to_customer: !!s.passFeesToCustomer }),

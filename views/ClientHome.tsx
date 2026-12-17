@@ -1,3 +1,4 @@
+import { displayAddress } from '../lib/shopMap';
 
 import React, { useState } from 'react';
 import { Shop } from '../types';
@@ -113,7 +114,7 @@ const ClientHome: React.FC<ClientHomeProps> = ({
               <p className="text-gray-500 text-sm line-clamp-2 mb-4 leading-relaxed">{shop.description}</p>
               <div className="flex items-center gap-2 text-xs text-gray-400">
                 <i className="fas fa-map-marker-alt"></i>
-                <span className="truncate">{shop.address}</span>
+                <span className="truncate">{displayAddress(shop.address)}</span>
               </div>
               <div className="mt-6 flex justify-between items-center">
                 <div className="flex -space-x-2">

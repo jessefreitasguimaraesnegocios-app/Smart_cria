@@ -37,3 +37,12 @@ it('agrupa exclusões e inclusões sem excluir funcionários por diferença', ()
     { kind: 'insert', table: 'products', rows: [{ shop_id: 'loja' }, { shop_id: 'loja' }] },
   ]);
 });
+
+it('envia apenas o endereço novo e mantém a mudança no perfil', () => {
+  const address = 'Rua Nova, 42, Centro, Contagem/MG';
+  const next = { ...base, address };
+  expect(shopChanges(base, next, true)).toEqual([
+    { kind: 'update', table: 'shops', id: 'loja', patch: { address } },
+  ]);
+  expect(mergeSavedShop(base, base, next).address).toBe(address);
+});

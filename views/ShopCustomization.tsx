@@ -1,3 +1,4 @@
+import { displayAddress, shopMap } from '../lib/shopMap';
 import { ConfirmEmployeeRemoval, TagField } from './TeamFields';
 import { cleanInfiniteTag, validInfiniteTag } from '../lib/teamPayments';
 
@@ -310,6 +311,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
 
   const [formData, setFormData] = useState<Shop>(() => ({
     ...shop,
+    address: displayAddress(shop.address),
     services: dedupeServices(
       (shop.services || []).map((s) => {
         const std = matchStandardServiceName(s.name, shop.type);
@@ -325,6 +327,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
     passFeesToCustomer: shop.passFeesToCustomer ?? false,
     storeCategories: normalizeStoreCategories(shop.storeCategories),
   }));
+  const mapPreview = shopMap(formData.name, formData.address);
   const baseline = useRef(formData);
   const [isSaving, setIsSaving] = useState(false);
   const [activeSection, setActiveSection] = useState<'GENERAL' | 'INVENTORY' | 'SERVICES' | 'PROFESSIONALS'>('GENERAL');
@@ -603,6 +606,7 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
         if (!window.confirm('Confira quem receberá os novos pagamentos. A titularidade não é verificada pelo Smart Cria.\n\n' + summary.join('\n'))) return;
       }
     }
+    next = { ...next, address: displayAddress(next.address) };
     if (await onSave(next, removals, baseline.current)) {
       baseline.current = next;
       setFormData(next);
@@ -693,6 +697,29 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
                   className="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-(--shop-primary) transition-all resize-none" 
                 />
+              </div>
+              <div>
+                <label htmlFor="shop-address" className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-widest">
+                  Endereço da loja
+                </label>
+                <textarea
+                  id="shop-address"
+                  rows={3}
+                  autoComplete="street-address"
+                  placeholder="Rua das Flores, 123, Centro, Contagem/MG, CEP 32000-000"
+                  value={formData.address}
+                  onChange={e => setFormData({ ...formData, address: e.target.value })}
+                  aria-describedby="shop-address-help"
+                  className="w-full p-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-(--shop-primary) resize-y"
+                />
+                <p id="shop-address-help" className="text-xs text-(--app-text-muted) mt-1">
+                  Inclua rua, número, bairro, cidade, estado e CEP. Após salvar, os clientes verão este endereço e poderão abrir a rota.
+                </p>
+                <a href={mapPreview.href} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 mt-2 text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:underline">
+                  <i className="fas fa-map-marker-alt" aria-hidden="true" />
+                  {mapPreview.label === formData.address.trim() ? 'Conferir rota no Google Maps' : 'Buscar loja no Google Maps'}
+                </a>
               </div>
             </div>
           </div>
