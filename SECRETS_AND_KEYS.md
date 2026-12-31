@@ -19,6 +19,12 @@ Tudo que é **service role**, **ASAAS_API_KEY** ou segredo de webhook fica **no 
 
 ---
 
+## Gemini
+
+Configure `GEMINI_API_KEY` somente no ambiente do backend. Para desenvolvimento, use `.env.local`. Para uma função de produção que use o Gemini, configure a variável no ambiente dessa função. O serviço em `lib/server/geminiService.ts` lê a chave de `process.env`.
+
+Remova `VITE_GEMINI_API_KEY` dos arquivos locais e do ambiente da Vercel. O Vite bloqueia o build quando esse nome está configurado. Se uma chave já tiver sido incluída em um build público, revogue-a no Google e atualize o segredo do backend.
+
 ## Supabase
 
 ### Onde pegar
@@ -52,6 +58,8 @@ Consulte [ativação e destinos](docs/INFINITEPAY.md). Nunca coloque chaves priv
 ## Asaas (legado)
 
 > As seções de Asaas e provisionamento abaixo registram a integração anterior. O webhook foi desativado. Essas variáveis não são requisitos do checkout InfinitePay.
+
+O script de atualização da chave Asaas da Dk_Barbearia foi removido. Se a credencial presente no histórico do Git ainda estiver ativa, revogue-a no painel do Asaas.
 
 ### Onde pegar
 

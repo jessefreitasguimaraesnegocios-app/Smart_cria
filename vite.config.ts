@@ -5,7 +5,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
+    if (loadEnv(mode, '.', 'VITE_GEMINI_API_KEY').VITE_GEMINI_API_KEY) {
+      throw new Error('Remova VITE_GEMINI_API_KEY e configure GEMINI_API_KEY somente no backend.');
+    }
     return {
       server: {
         port: 3000,
@@ -83,11 +85,6 @@ export default defineConfig(({ mode }) => {
           },
         }),
       ],
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(env.VITE_GEMINI_API_KEY || env.GEMINI_API_KEY || ''),
-      },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),

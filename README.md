@@ -97,3 +97,5 @@ Antes de soltar versão: **[RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md)**.
 | [ASAAS_PROVISIONER_ENV.md](./ASAAS_PROVISIONER_ENV.md) | Provisionador de subcontas (profissionais) |
 | [docs/README.md](./docs/README.md) | Índice dos guias (webhook, egress, migração Supabase) |
 | [supabase/README.md](./supabase/README.md) | Schema rápido (SQL Editor vs CLI) |
+
+Para usar o Gemini no backend, consulte o [guia de configuração da chave](SECRETS_AND_KEYS.md#gemini).

@@ -5,7 +5,7 @@ let aiInstance: InstanceType<typeof GoogleGenAI> | null = null;
 
 function getAI(): InstanceType<typeof GoogleGenAI> | null {
   if (aiInstance !== null) return aiInstance;
-  const key = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.GEMINI_API_KEY || "";
+  const key = process.env.GEMINI_API_KEY?.trim();
   if (!key || typeof key !== "string" || key.length === 0) return null;
   try {
     aiInstance = new GoogleGenAI({ apiKey: key });
@@ -30,8 +30,7 @@ export async function generateShopDescription(name: string, type: string): Promi
       } chamado(a) "${name}". A descrição deve ser convidativa e passar uma sensação de exclusividade. No máximo 2 parágrafos.`,
     });
     return response.text || "Bem-vindo ao nosso espaço de beleza e cuidado.";
-  } catch (error) {
-    console.error("Gemini Error:", error);
+  } catch {
     return "Um espaço dedicado ao seu bem-estar e estilo.";
   }
 }

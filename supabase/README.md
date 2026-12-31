@@ -59,7 +59,6 @@ Edita o `.sql` gerado, revisa, commita com o código.
 |---------|----------------------------------------|
 | **`RUN_AGENDA_SHOP_COLUMNS.sql`** | O mesmo DDL/policy **já está** na migration `20260326200000_shop_agenda_hours_and_profile_appointments.sql`. Duplicar numa migration nova faria o `db push` repetir `ALTER`/`CREATE POLICY` sem ganho — só confusão e risco de drift entre dois arquivos. |
 | **`RUN_IN_SQL_EDITOR.sql`** | É um **bootstrap mínimo** (poucas tabelas). O schema real evoluiu em **dezenas** de migrations. Colar isso dentro de `migrations/` ou **reordenar** com o histórico quebra o banco (tabelas duplicadas, colunas faltando, ordem errada). |
-| **`RUN_ATUALIZAR_ASAAS_API_KEY_DK.sql`** | Atualiza **chave secreta** e dado de **uma loja**. Migrations versionadas são para **schema compartilhado** por todos os ambientes — nunca commitar API key nem UPDATE específico de produção no histórico de migration. |
 | **`RUN_REPOR_LOJA_BARBEARIA_DK.sql`** | É **seed / dado de exemplo** (usuário e loja). Isso não é migration de schema; em time, cada dev teria dados diferentes. Mantém-se como script manual ou futuro `seed.sql` local. |
 | **`database.sql` (raiz)** | Só aponta para `migrations/` — evita ter dois “donos” do schema. |
 
