@@ -120,6 +120,13 @@ const EYEBROWS_STANDARD_SERVICES = [
   { name: 'Design de sobrancelhas', description: 'Modelagem das sobrancelhas de acordo com o formato do rosto.' },
   { name: 'Design com henna', description: 'Modelagem e preenchimento temporário com henna.' },
   { name: 'Brow lamination', description: 'Alinhamento dos fios para um acabamento definido.' },
+  { name: 'Limpeza de sobrancelhas', description: 'Remoção dos pelos que crescem fora do desenho.' },
+  { name: 'Design com linha', description: 'Modelagem com técnica de depilação egípcia.' },
+  { name: 'Coloração de sobrancelhas', description: 'Tonalização dos fios para realçar o desenho.' },
+  { name: 'Micropigmentação fio a fio', description: 'Preenchimento com traços que imitam os fios naturais.' },
+  { name: 'Micropigmentação shadow', description: 'Preenchimento com acabamento sombreado.' },
+  { name: 'Retoque de micropigmentação', description: 'Revisão e acabamento do procedimento após a cicatrização.' },
+  { name: 'Avaliação de sobrancelhas', description: 'Consulta para escolher o desenho e a técnica mais adequados.' },
 ];
 
 function presetServicesWithDescription(

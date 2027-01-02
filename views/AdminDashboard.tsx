@@ -2,7 +2,7 @@ import { monthlyCents, monthlyPriceForShop, validPlanUrl } from '../lib/monthlyB
 import { infinitePayEnabled, usesInfinitePayCheckout } from '../lib/infinitepay';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Shop } from '../types';
+import { Shop, ShopType } from '../types';
 import { supabase } from '../src/lib/supabase';
 import {
   fetchAdminShopById,
@@ -169,6 +169,7 @@ const standardAmount = Number(import.meta.env.VITE_PLATFORM_SUBSCRIPTION_AMOUNT)
 const initialPrice = infinitePayEnabled && monthlyCents(standardAmount) ? standardAmount : MP_PREAPPROVAL_PLAN_OPTIONS[0].amountHint;
 
 type ShopFinancialDraft = {
+  shopType?: ShopType;
   monthlyCheckout: string | null;
   subscriptionAmount: number;
   splitPercent: number;
@@ -191,6 +192,7 @@ function shopToFinancialDraft(shop: Shop): ShopFinancialDraft {
 function financialDraftDirty(shop: Shop, draft: ShopFinancialDraft): boolean {
   const o = shopToFinancialDraft(shop);
   return (
+    (draft.shopType !== undefined && draft.shopType !== shop.type) ||
     draft.monthlyCheckout !== o.monthlyCheckout ||
     draft.subscriptionAmount !== o.subscriptionAmount ||
     draft.splitPercent !== o.splitPercent ||
@@ -336,6 +338,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     const orig = shopToFinancialDraft(shop);
     const body: Record<string, unknown> = {};
+    if (draft.shopType !== undefined && draft.shopType !== shop.type) body.shopType = draft.shopType;
     if (usesInfinitePayCheckout(shop.id) && (draft.subscriptionAmount !== orig.subscriptionAmount || draft.monthlyCheckout !== orig.monthlyCheckout)) {
       if (!monthlyCents(draft.subscriptionAmount)) {
         return showAdminAlert('warning', 'Informe de R$ 1,00 a R$ 999.999,00 com até duas casas decimais.');
@@ -1312,9 +1315,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400">Resumo rápido</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-white px-3 py-1 font-semibold text-gray-700">
-                    Tipo: {shopTypeShortLabel(selectedShop.type)}
-                  </span>
+                  <label className="flex items-center gap-2 font-semibold text-gray-700">
+                    Tipo de estabelecimento
+                    <select
+                      className="rounded-lg border border-gray-200 bg-white px-2 py-1"
+                      value={getFinancialDraft(selectedShop).shopType ?? selectedShop.type}
+                      onChange={(event) => patchFinancialDraft(selectedShop, { shopType: event.target.value as ShopType })}
+                    >
+                      {(['BARBER', 'SALON', 'MANICURE', 'EYEBROWS'] as const).map((type) => (
+                        <option key={type} value={type}>{shopTypeShortLabel(type)}</option>
+                      ))}
+                    </select>
+                  </label>
                   <span
                     className={`rounded-full px-3 py-1 font-semibold ${
                       selectedShop.subscriptionActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'

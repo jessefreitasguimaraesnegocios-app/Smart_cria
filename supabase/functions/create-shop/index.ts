@@ -54,6 +54,14 @@ Deno.serve(async (req: Request) => {
       mercadoPagoPreapprovalPlanId: bodyMpPlanId,
     } = bodyJson as Record<string, unknown>;
 
+    const resolvedShopType = String(shopType ?? "").trim().toUpperCase() || "BARBER";
+    if (!["BARBER", "SALON", "MANICURE", "EYEBROWS"].includes(resolvedShopType)) {
+      return new Response(JSON.stringify({ success: false, error: "Tipo de estabelecimento inválido." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const mpPlanTrim =
       bodyMpPlanId != null && typeof bodyMpPlanId === "string" ? bodyMpPlanId.trim() : "";
     if (!mpPlanTrim || !ALLOWED_MP_PREAPPROVAL_PLAN_IDS.has(mpPlanTrim)) {
@@ -179,15 +187,6 @@ Deno.serve(async (req: Request) => {
       province,
       incomeValue,
     };
-
-    const rawType =
-      shopType != null && String(shopType).trim() !== ""
-        ? String(shopType).trim().toUpperCase()
-        : "BARBER";
-    const allowedShopTypes = ["BARBER", "SALON", "MANICURE", "EYEBROWS"] as const;
-    const resolvedShopType = (allowedShopTypes as readonly string[]).includes(rawType)
-      ? (rawType as (typeof allowedShopTypes)[number])
-      : "BARBER";
 
     const isSalon = resolvedShopType === "SALON" || resolvedShopType === "EYEBROWS";
     const isManicure = resolvedShopType === "MANICURE";

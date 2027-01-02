@@ -352,6 +352,7 @@ export default async function handler(
     }
 
     const body = normalizeJsonBody(rawBody) as {
+      shopType?: unknown;
       subscriptionActive?: boolean;
       infinitePayPaidThrough?: unknown;
       monthlyCheckout?: unknown;
@@ -378,6 +379,12 @@ export default async function handler(
     }
 
     const updates: Record<string, unknown> = {};
+    if (body.shopType !== undefined) {
+      if (typeof body.shopType !== 'string' || !['BARBER', 'SALON', 'MANICURE', 'EYEBROWS'].includes(body.shopType)) {
+        return res.status(400).json({ success: false, error: 'Tipo de estabelecimento inválido.' });
+      }
+      updates.type = body.shopType;
+    }
     const subscriptionActiveFlag = readSubscriptionActiveFlag(body.subscriptionActive);
     if (subscriptionActiveFlag !== undefined) {
       updates.subscription_active = subscriptionActiveFlag;
