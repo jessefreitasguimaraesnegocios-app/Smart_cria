@@ -26,7 +26,9 @@ export async function generateShopDescription(name: string, type: string): Promi
           ? 'uma Barbearia'
           : type === 'MANICURE'
             ? 'um estúdio de Manicure e cuidados com as unhas'
-            : 'um Salão de Beleza'
+            : type === 'EYEBROWS'
+              ? 'um estúdio de design de sobrancelhas'
+              : 'um Salão de Beleza'
       } chamado(a) "${name}". A descrição deve ser convidativa e passar uma sensação de exclusividade. No máximo 2 parágrafos.`,
     });
     return response.text || "Bem-vindo ao nosso espaço de beleza e cuidado.";

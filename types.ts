@@ -1,6 +1,6 @@
 
 export type UserRole = 'ADMIN' | 'SHOP' | 'STAFF' | 'CLIENT' | 'PENDING';
-export type ShopType = 'BARBER' | 'SALON' | 'MANICURE';
+export type ShopType = 'BARBER' | 'SALON' | 'MANICURE' | 'EYEBROWS';
 
 export interface User {
   id: string;

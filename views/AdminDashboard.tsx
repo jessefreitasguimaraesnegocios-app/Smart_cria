@@ -1404,9 +1404,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="space-y-2">
                   <p className="text-[10px] font-bold text-gray-400 uppercase ml-2">Tipo de estabelecimento</p>
                   <p className="text-xs text-gray-500 ml-2 -mt-1">
-                    Escolhe conforme o negócio: isso define o perfil no catálogo (barbearia, salão ou manicure).
+                    Escolha o tipo para definir como a loja aparece no catálogo.
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, type: 'BARBER' })}
@@ -1466,6 +1466,26 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <i className="fas fa-hand-sparkles" />
                       </span>
                       Manicure
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, type: 'EYEBROWS' })}
+                      aria-pressed={formData.type === 'EYEBROWS'}
+                      className={`flex flex-col items-center gap-2 rounded-2xl p-4 text-center font-bold transition-all border-2 ${
+                        formData.type === 'EYEBROWS'
+                          ? 'border-violet-600 bg-violet-50 text-violet-900 shadow-md ring-2 ring-violet-600/20'
+                          : 'border-gray-100 bg-gray-50 text-gray-500 hover:border-gray-200 hover:bg-gray-100'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-12 w-12 items-center justify-center rounded-xl text-lg ${
+                          formData.type === 'EYEBROWS' ? 'bg-violet-700 text-white' : 'bg-gray-200 text-gray-600'
+                        }`}
+                        aria-hidden
+                      >
+                        <i className="fas fa-eye" />
+                      </span>
+                      Sobrancelhas
                     </button>
                   </div>
                 </div>

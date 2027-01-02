@@ -8,6 +8,8 @@ export function shopTypeShortLabel(type: ShopType): string {
       return 'Salão';
     case 'MANICURE':
       return 'Manicure';
+    case 'EYEBROWS':
+      return 'Sobrancelhas';
     default:
       return 'Estabelecimento';
   }
@@ -22,6 +24,8 @@ export function shopTypeCatalogBadgeClass(type: ShopType): string {
       return 'bg-pink-600';
     case 'MANICURE':
       return 'bg-teal-600';
+    case 'EYEBROWS':
+      return 'bg-violet-700';
     default:
       return 'bg-gray-700';
   }
@@ -36,6 +40,8 @@ export function shopTypeAdminPillClass(type: ShopType): string {
       return 'bg-pink-100 text-pink-600';
     case 'MANICURE':
       return 'bg-teal-100 text-teal-800';
+    case 'EYEBROWS':
+      return 'bg-violet-100 text-violet-800';
     default:
       return 'bg-gray-100 text-gray-600';
   }

@@ -35,7 +35,7 @@ function ShopAppointmentThumb({
             ? 'fas fa-cut'
             : shop?.type === 'MANICURE'
               ? 'fas fa-hand-sparkles'
-              : 'fas fa-heart'
+              : shop?.type === 'EYEBROWS' ? 'fas fa-eye' : 'fas fa-heart'
         }
       />
     </div>

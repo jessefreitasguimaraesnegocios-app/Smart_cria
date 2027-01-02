@@ -184,12 +184,12 @@ Deno.serve(async (req: Request) => {
       shopType != null && String(shopType).trim() !== ""
         ? String(shopType).trim().toUpperCase()
         : "BARBER";
-    const allowedShopTypes = ["BARBER", "SALON", "MANICURE"] as const;
+    const allowedShopTypes = ["BARBER", "SALON", "MANICURE", "EYEBROWS"] as const;
     const resolvedShopType = (allowedShopTypes as readonly string[]).includes(rawType)
       ? (rawType as (typeof allowedShopTypes)[number])
       : "BARBER";
 
-    const isSalon = resolvedShopType === "SALON";
+    const isSalon = resolvedShopType === "SALON" || resolvedShopType === "EYEBROWS";
     const isManicure = resolvedShopType === "MANICURE";
     const barberProfiles = [
       "https://images.unsplash.com/photo-1585747860715-2ba9226a93f8?w=400&h=400&fit=crop",

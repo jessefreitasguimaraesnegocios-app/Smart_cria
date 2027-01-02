@@ -1,7 +1,7 @@
 import { displayAddress } from '../lib/shopMap';
 
 import React, { useState } from 'react';
-import { Shop } from '../types';
+import { Shop, ShopType } from '../types';
 import { shopTypeCatalogBadgeClass, shopTypeShortLabel } from '../lib/shopTypeDisplay';
 
 interface ClientHomeProps {
@@ -19,7 +19,7 @@ const ClientHome: React.FC<ClientHomeProps> = ({
   catalogRefreshing = false,
   profileHydrating = false,
 }) => {
-  const [filter, setFilter] = useState<'ALL' | 'BARBER' | 'SALON' | 'MANICURE'>('ALL');
+  const [filter, setFilter] = useState<'ALL' | ShopType>('ALL');
   const [search, setSearch] = useState('');
 
   const filteredShops = shops.filter(shop => {
@@ -83,6 +83,12 @@ const ClientHome: React.FC<ClientHomeProps> = ({
               className={`px-6 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${filter === 'MANICURE' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'}`}
             >
               Manicure
+            </button>
+            <button
+              onClick={() => setFilter('EYEBROWS')}
+              className={`px-6 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${filter === 'EYEBROWS' ? 'bg-indigo-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'}`}
+            >
+              Sobrancelhas
             </button>
           </div>
         </div>

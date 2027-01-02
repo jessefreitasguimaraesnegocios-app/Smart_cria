@@ -116,11 +116,18 @@ const MANICURE_STANDARD_SERVICES: readonly { name: string; description: string }
   { name: 'Spa das mãos', description: 'Hidratação profunda, parafina ou máscaras revitalizantes.' },
 ];
 
+const EYEBROWS_STANDARD_SERVICES = [
+  { name: 'Design de sobrancelhas', description: 'Modelagem das sobrancelhas de acordo com o formato do rosto.' },
+  { name: 'Design com henna', description: 'Modelagem e preenchimento temporário com henna.' },
+  { name: 'Brow lamination', description: 'Alinhamento dos fios para um acabamento definido.' },
+];
+
 function presetServicesWithDescription(
   shopType: ShopType
 ): readonly { name: string; description: string }[] | null {
   if (shopType === 'SALON') return SALON_STANDARD_SERVICES;
   if (shopType === 'MANICURE') return MANICURE_STANDARD_SERVICES;
+  if (shopType === 'EYEBROWS') return EYEBROWS_STANDARD_SERVICES;
   return null;
 }
 
@@ -809,7 +816,9 @@ const ShopCustomization: React.FC<ShopCustomizationProps> = ({ shop, onSave, onS
                   ? 'Lista pensada para salão: corte feminino, coloração, mechas, escova, tratamentos, penteados, manicure, sobrancelhas e maquiagem.'
                   : formData.type === 'MANICURE'
                     ? 'Lista pensada para manicure: gel, alongamento, pedicure, nail art, spa das mãos e remoção de gel.'
-                    : 'Lista pensada para barbearia: cortes, barba, pezinho e pintura.'}
+                    : formData.type === 'EYEBROWS'
+                      ? 'Sugestões para sobrancelhas: design, henna e brow lamination.'
+                      : 'Lista pensada para barbearia: cortes, barba, pezinho e pintura.'}
               </p>
             </div>
             <form

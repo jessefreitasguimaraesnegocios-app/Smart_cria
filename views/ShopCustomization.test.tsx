@@ -10,7 +10,7 @@ import { shopChanges } from '../lib/shopChanges';
 vi.mock('../src/lib/supabase', () => ({ supabase: {} }));
 vi.mock('../services/supabase/productCatalog', () => ({ fetchProductCatalogForShopType: async () => [] }));
 
-it.each(['BARBER', 'SALON', 'MANICURE'])('prioriza e salva um serviço personalizado em %s', async type => {
+it.each(['BARBER', 'SALON', 'MANICURE', 'EYEBROWS'])('prioriza e salva um serviço personalizado em %s', async type => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const shop = { id: 'loja', type, address: '', name: 'Loja', services: [], professionals: [], products: [] } as Shop;
   const save = vi.fn(async (_next: Shop, _removed: Record<string, string>, _base: Shop) => true);
