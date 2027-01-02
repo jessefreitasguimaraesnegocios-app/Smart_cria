@@ -17,7 +17,7 @@ DECLARE
   v_shop_email        text := 'dk@gmail.com';
   v_shop_name         text := 'Barbearia D_K';
   v_phone             text := '31985125108';
-  v_cnpj_cpf          text := '14028066638';
+  v_cnpj_cpf          text := NULL; -- informe apenas em uma copia local
   v_address           text := 'Rua Antônio Olinto Ferreira, 53, Bom Jesus, Contagem, MG, 32185-410';
   v_asaas_account_id  text := NULL; -- ex.: UUID subconta Asaas
   v_asaas_wallet_id   text := NULL; -- ex.: UUID carteira split

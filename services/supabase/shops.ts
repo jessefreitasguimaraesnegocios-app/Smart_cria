@@ -11,12 +11,12 @@ import { mapClientCatalogRow } from './mapClientCatalogShop';
 import { mapAdminShopRow } from './mapAdminShopRow';
 
 export const SHOPS_SELECT_PARTNER_SINGLE =
-  'id, share_code, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, store_infinite_tag, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, cnpj_cpf, email, phone, pix_key, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, mp_preapproval_plan_id, updated_at, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
+  'id, share_code, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, store_infinite_tag, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, email, phone, pix_key, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, mp_preapproval_plan_id, updated_at, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
 export const SHOPS_SELECT_PARTNER_SINGLE_NO_SHARE_CODE =
-  'id, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, store_infinite_tag, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, cnpj_cpf, email, phone, pix_key, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, mp_preapproval_plan_id, updated_at, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
+  'id, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, store_infinite_tag, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, email, phone, pix_key, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, mp_preapproval_plan_id, updated_at, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
 
 export const PROFESSIONALS_SELECT_PARTNER =
-  'id, shop_id, name, specialty, avatar, email, phone, cpf_cnpj, birth_date, asaas_account_id, asaas_wallet_id, asaas_environment, split_percent, split_percent_sandbox, user_id, infinite_tag, junior_price_percent';
+  'id, shop_id, name, specialty, avatar, email, phone, asaas_account_id, asaas_wallet_id, asaas_environment, split_percent, split_percent_sandbox, user_id, infinite_tag, junior_price_percent';
 
 /** Colunas usadas por `mapPartnerShopFromBundle` — evita `select('*')` (menos egress). */
 export const SERVICES_SELECT_PARTNER_BUNDLE =
@@ -131,9 +131,9 @@ function buildClientCatalogEntries(
  * ainda não foi aplicada no projeto (PostgREST 400 ao pedir coluna inexistente).
  */
 export const SHOPS_SELECT_ADMIN_CORE =
-  'id, share_code, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, asaas_customer_id, asaas_platform_subscription_id, mp_preapproval_plan_id, cnpj_cpf, email, phone, pix_key, created_at, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
+  'id, share_code, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, asaas_customer_id, asaas_platform_subscription_id, mp_preapproval_plan_id, email, phone, pix_key, created_at, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
 export const SHOPS_SELECT_ADMIN_CORE_NO_SHARE_CODE =
-  'id, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, asaas_customer_id, asaas_platform_subscription_id, mp_preapproval_plan_id, cnpj_cpf, email, phone, pix_key, created_at, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
+  'id, owner_id, name, type, description, address, profile_image, banner_image, primary_color, theme, subscription_active, subscription_amount, billing_status, infinitepay_paid_through, monthly_checkout, trial_days, trial_started_at, trial_ends_at, billing_blocked_at, rating, asaas_account_id, asaas_wallet_id, asaas_customer_id, asaas_platform_subscription_id, mp_preapproval_plan_id, email, phone, pix_key, created_at, split_percent, split_percent_sandbox, pass_fees_to_customer, workday_start, workday_end, lunch_start, lunch_end, agenda_slot_minutes, store_categories, asaas_api_key_configured, shop_finance_provision(finance_provision_status, finance_provision_last_error)';
 
 export const SHOPS_SELECT_ADMIN = `${SHOPS_SELECT_ADMIN_CORE},asaas_runtime_mode`;
 export const SHOPS_SELECT_ADMIN_NO_SHARE_CODE = `${SHOPS_SELECT_ADMIN_CORE_NO_SHARE_CODE},asaas_runtime_mode`;
@@ -281,6 +281,21 @@ export async function fetchAdminShopById(client: SupabaseClient, shopId: string)
   return mapAdminShopRow(res.data as unknown as Record<string, unknown>);
 }
 
+type PrivateRegistration = {
+  cnpj_cpf: string | null;
+  professionals: Array<{ id: string; cpf_cnpj: string | null; birth_date: string | null }>;
+};
+
+async function fetchPrivateRegistration(client: SupabaseClient, shopId: string): Promise<PrivateRegistration | null> {
+  const { data } = await client.rpc('get_shop_private_registration', { p_shop_id: shopId });
+  return data as PrivateRegistration | null;
+}
+
+function mergePrivateProfessionals(rows: Record<string, unknown>[], registration: PrivateRegistration | null) {
+  const details = new Map(registration?.professionals.map(row => [row.id, row]));
+  return rows.map(row => ({ ...row, ...details.get(String(row.id)) }));
+}
+
 export type FetchPartnerShopBundleResult =
   | { ok: true; shop: Shop }
   | { ok: false; error: string };
@@ -308,16 +323,18 @@ export async function fetchPartnerShopBundle(
 
   const shopRow = flattenShopFinanceProvisionInShopRow(shopRowRaw as Record<string, unknown>);
 
-  const [servicesRes, professionalsRes, productsRes] = await Promise.all([
+  const [servicesRes, professionalsRes, productsRes, registration] = await Promise.all([
     client.from('services').select(SERVICES_SELECT_PARTNER_BUNDLE).eq('shop_id', shopId),
     client.from('professionals').select(PROFESSIONALS_SELECT_PARTNER).eq('shop_id', shopId),
     client.from('products').select(PRODUCTS_SELECT_PARTNER_BUNDLE).eq('shop_id', shopId),
+    fetchPrivateRegistration(client, shopId),
   ]);
 
   const shop = mapPartnerShopFromBundle({
     ...shopRow,
     services: servicesRes.data || [],
-    professionals: professionalsRes.data || [],
+    cnpj_cpf: registration?.cnpj_cpf,
+    professionals: mergePrivateProfessionals(professionalsRes.data || [], registration),
     products: productsRes.data || [],
   });
   return { ok: true, shop };
@@ -538,9 +555,12 @@ export async function fetchPartnerProfessionalsForShop(
   shopId: string,
   shopSplit: number
 ): Promise<Professional[]> {
-  const { data, error } = await client.from('professionals').select(PROFESSIONALS_SELECT_PARTNER).eq('shop_id', shopId);
-  if (error || !data?.length) return [];
-  return mapPartnerProfessionalsFromRows(data as Record<string, unknown>[], shopSplit);
+  const [result, registration] = await Promise.all([
+    client.from('professionals').select(PROFESSIONALS_SELECT_PARTNER).eq('shop_id', shopId),
+    fetchPrivateRegistration(client, shopId),
+  ]);
+  if (result.error || !result.data?.length) return [];
+  return mapPartnerProfessionalsFromRows(mergePrivateProfessionals(result.data, registration), shopSplit);
 }
 
 export async function fetchPartnerProductsForShop(client: SupabaseClient, shopId: string): Promise<Product[]> {

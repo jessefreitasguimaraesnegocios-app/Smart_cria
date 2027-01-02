@@ -73,8 +73,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = useCallback(async (userId: string) => {
     const full =
-      'id, role, shop_id, professional_id, full_name, avatar_url, cpf_cnpj, phone';
-    let res = await supabase.from('profiles').select(full).eq('id', userId).maybeSingle();
+      'id, role, shop_id, professional_id, full_name, avatar_url, phone';
+    const [initial, document] = await Promise.all([
+      supabase.from('profiles').select(full).eq('id', userId).maybeSingle(),
+      supabase.rpc('get_own_profile_document'),
+    ]);
+    let res = initial;
+    const cpfCnpj = typeof document.data === 'string' ? document.data : null;
 
     if (res.error) {
       const msg = (res.error.message || '').toLowerCase();
@@ -87,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (maybeMissingProfessionalId) {
         res = await supabase
           .from('profiles')
-          .select('id, role, shop_id, full_name, avatar_url, cpf_cnpj, phone')
+          .select('id, role, shop_id, full_name, avatar_url, phone')
           .eq('id', userId)
           .maybeSingle();
         if (!res.error && res.data) {
@@ -95,6 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             ...res.data,
             role: normalizeProfileRoleFromDb((res.data as Profile).role),
             professional_id: null,
+            cpf_cnpj: cpfCnpj,
           } as Profile;
         }
       }
@@ -117,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         professional_id: null,
         full_name: null,
         avatar_url: null,
-        cpf_cnpj: null,
+        cpf_cnpj: cpfCnpj,
         phone: null,
       };
     }
@@ -127,6 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const row = res.data as Profile & { professional_id?: string | null };
     return {
       ...row,
+      cpf_cnpj: cpfCnpj,
       role: normalizeProfileRoleFromDb(row.role),
       professional_id: row.professional_id ?? null,
     } as Profile;

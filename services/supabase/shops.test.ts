@@ -110,7 +110,7 @@ function mockSupabaseForPartnerBundle() {
     throw new Error(`unexpected table ${table}`);
   });
 
-  return { client: { from } as unknown as import('@supabase/supabase-js').SupabaseClient, shopRow };
+  return { client: { from, rpc: vi.fn(async () => ({ data: { cnpj_cpf: null, professionals: [{ id: 'p1', cpf_cnpj: 'fixture', birth_date: '2000-01-01' }] } })) } as unknown as import('@supabase/supabase-js').SupabaseClient, shopRow };
 }
 
 describe('fetchPartnerShopBundle', () => {
@@ -124,6 +124,7 @@ describe('fetchPartnerShopBundle', () => {
     expect(res.shop.services).toHaveLength(1);
     expect(res.shop.services[0].name).toBe('Corte');
     expect(res.shop.professionals).toHaveLength(1);
+    expect(res.shop.professionals[0].cpfCnpj).toBe('fixture');
   });
 
   it('returns error when shop missing', async () => {
